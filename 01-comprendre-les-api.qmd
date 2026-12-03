@@ -1,0 +1,122 @@
+---
+editor: 
+  markdown: 
+    wrap: 72
+---
+
+# Comprendre les API {.backgroundTitre}
+
+## Qu'est-ce qu'une API ?
+
+Une API (*Application Programming Interface*, ou interface de
+programmation) définit la manière dont un logiciel peut demander un
+service ou des données à un autre logiciel.
+
+Dans le cas d'une API web, un client envoie une requête à un serveur via
+HTTP ou HTTPS. Le serveur traite cette demande et renvoie une réponse.
+
+Exemple métier :
+
+1.  Un programme R souhaite récupérer des informations sur des
+    établissements.
+
+2.  Il adresse une requête à un endpoint documenté.
+
+3.  Le serveur vérifie la demande et recherche les informations.
+
+4.  Il renvoie une réponse, souvent au format JSON.
+
+5.  R transforme cette réponse en objets exploitables.
+
+## Schéma
+
+Par analogie, on peut comparer une API à un distributeur (Hypermarchés ...)
+
+ Une API est un canal de distribution permettant de diffuser (et éventuellement vendre) les données (produits bruts ou transformés) de l’entreprise à des clients finaux via des applications (applications mobiles, site web...)
+
+![Schéma illustrant le fonctionnement d'une API](images/schema-api.png)
+
+## Vocabulaire essentiel (1/2)
+
+| Terme    | Définition                                             |
+|----------|--------------------------------------------------------|
+| API      | Interface permettant à des applications de communiquer |
+| Client   | Application qui émet une requête                       |
+| Serveur  | Système qui reçoit et traite la requête                |
+| Endpoint | Point d'accès correspondant à une ressource            |
+| URL      | Adresse de la ressource ou du service                  |
+
+## Vocabulaire essentiel (2/2)
+
+| Terme      | Définition                                                        |
+|------------|-------------------------------------------------------------------|
+| Paramètre  | Information transmise pour préciser la requête                    |
+| Payload    | Corps de la requête ou de la réponse                              |
+| JSON       | Format structuré fréquemment utilisé pour échanger des données    |
+| Token      | Jeton utilisé notamment pour authentifier une requête             |
+| Pagination | Découpage d'un ensemble de résultats en plusieurs réponses        |
+
+## Une API n'est pas nécessairement publique
+
+Une API peut être :
+
+-   publique (avec ou sans authentification)  
+    Ils s'agit d'APIs produites par des tiers et consommées à l'extérieur par le MAASA.  
+    Exemples : data.gouv.fr, Insee, Agence Bio...
+
+-   publique mais nécessitant une clé ou un compte ;
+
+-   privée, réservée à une organisation ou à un réseau ;  
+    Il s'agit ici d'API produites par le MAASA ou apprtenant à un produit utilisé par le MAASA. Elle sont consommées uniquement par le MAASA.
+
+-   interne, utilisée entre applications d'un même système
+    d'information. Ces APIs sont produites par le ministère.   
+    Elles peuvent être consommées par le MAASA, par des partenaires ou le public.
+
+
+## Exemple de l'API IFT – Identifier les composants (1/2)
+
+À partir de la documentation de [l'API sur l'Indicateur de Fréquences de Traitements phytopharmaceutiques](https://www.georisques.gouv.fr/doc-api?urls.primaryName=Api%20de%20G%C3%A9orisques%20V1#/CATNAT/rechercheCatNat), repérez :
+
+1. Nom du service
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 1. Nom du service"}
+**API Géorisques – Installations Classées (ICPE)**, opérée par le BRGM pour le ministère chargé de l'Environnement (incluant de nombreuses exploitations agricoles, élevages et installations agroalimentaires).
+:::
+
+ 2. URL de base
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 2. URL de base"}
+`https://georisques.gouv.fr/api/v1` *(avec documentation OpenAPI / Swagger exposée sur le portail Géorisques)*.
+:::
+
+3. Un endpoint
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 3. Un endpoint"}
+`GET /installations_classees` *(permet de rechercher les installations classées par localisation géographique, département, commune ou régime : enregistrement, autorisation, déclaration)*.
+:::
+
+## Exemple de l'API IFT – Identifier les composants (2/2)
+
+## 4. Paramètres acceptés
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 4. Paramètres acceptés"}
+Paramètres acceptés en *query string* :
+
+* `code_insee` ou `code_postal` : code géographique de la commune ou du département (ex. `code_postal=31000`).
+* `latlon` et `rayon` : coordonnées `longitude,latitude` et rayon de recherche en mètres (ex. `latlon=1.44,43.60&rayon=5000`).
+* `page` et `page_size` : pagination des résultats.
+:::
+
+## 5. Format de réponse
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 5. Format de réponse"}
+**JSON** (`application/json`), retournant `data` avec la liste des installations, leurs rubriques ICPE, coordonnées et régimes, ainsi que les liens de pagination.
+:::
+
+## 6. Conditions d'accès et de réutilisation
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 6. Conditions d'accès et de réutilisation"}
+* **Accès :** Totalement ouvert en consultation (`GET`), gratuit, sans clé API ni authentification préalable.
+* **Réutilisation :** Sous **Licence Ouverte v2.0 (Etalab)** — réutilisation libre et gratuite (y compris commerciale), sous réserve de mentionner la source (*Géorisques / BRGM / Ministère de la Transition écologique*).
+:::

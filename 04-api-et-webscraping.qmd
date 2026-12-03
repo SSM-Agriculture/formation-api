@@ -1,0 +1,39 @@
+---
+editor: 
+  markdown: 
+    wrap: 72
+---
+
+# API ou web scraping ? {.backgroundTitre}
+
+## Deux approches différentes
+
+**Une API** fournit une interface destinée à l'échange de données ou de
+services. **Le web scraping** consiste à extraire des informations depuis
+des pages web, souvent en analysant leur structure HTML.
+
+| Critère      | API                                | Web scraping                                  |
+|--------------|------------------------------------|-----------------------------------------------|
+| Format       | Souvent JSON, parfois CSV ou XML   | HTML à analyser                               |
+| Structure    | Généralement documentée            | Déduite de la page                            |
+| Stabilité    | Dépend de la stabilité du contrat  | Sensible aux changements de mise en page      |
+| Documentation| Souvent disponible                 | Rarement disponible                           |
+| Accès        | Peut nécessiter une authentification | Peut être soumis à des protections          |
+| Limites      | Quotas et conditions d'usage       | Restrictions et conditions du site            |
+
+## Pourquoi privilégier une API lorsqu'elle existe ?
+
+-   Les données sont généralement plus faciles à exploiter.
+
+-   Les paramètres de recherche sont explicités.
+
+-   Les formats de réponse sont plus prévisibles.
+
+-   Les règles d'accès sont souvent documentées.
+
+-   L'interface est conçue pour être utilisée par des applications.
+
+Le scraping peut rester pertinent lorsqu'aucune API adaptée n'existe. Il
+nécessite toutefois une attention particulière aux conditions
+d'utilisation, au droit applicable, à la charge imposée au site et à la
+robustesse du traitement.

@@ -1,0 +1,202 @@
+---
+editor: 
+  markdown: 
+    wrap: 72
+---
+
+# Lire une documentation API et utiliser Swagger {.backgroundTitre .unnumbered}
+
+## Les informations à rechercher
+
+Avant d'écrire du code, repérez :
+
+-   l'URL de base ;
+
+-   les endpoints et leur description ;
+
+-   la méthode HTTP attendue ;
+
+-   les paramètres obligatoires et facultatifs ;
+
+-   les valeurs possibles et leur type ;
+
+-   les modalités d'authentification ;
+
+-   les formats de réponse ;
+
+-   les limites d'appels ;
+
+-   les règles de pagination ;
+
+-   les conditions de réutilisation des données.
+
+## OpenAPI et Swagger
+
+[OpenAPI](https://www.openapis.org/) est une spécification permettant de
+décrire une API de manière structurée.
+
+[Swagger](https://swagger.io/) désigne un ensemble d'outils autour de
+cette spécification. Swagger UI propose notamment une interface web pour
+consulter les endpoints et essayer des requêtes.
+
+## Utiliser Swagger UI
+
+Swagger UI permet généralement de :
+
+1.  parcourir les endpoints ;
+
+2.  consulter les paramètres ;
+
+3.  visualiser les schémas de réponse ;
+
+4.  renseigner les paramètres ;
+
+5.  lancer une requête avec « Try it out » ;
+
+6.  examiner le statut HTTP et le corps de réponse.
+
+::: callout-tip
+Swagger UI est un outil de découverte et de test. Il ne remplace pas la
+lecture des règles métier, des limites d'usage et des conditions de
+réutilisation.
+:::
+
+## Exercice – Explorer une API
+
+Choisissez une API disposant d'une documentation OpenAPI ou Swagger.
+
+1.  Repérez un endpoint de lecture.
+
+2.  Identifiez ses paramètres.
+
+3.  Distinguez les paramètres obligatoires des paramètres facultatifs.
+
+4.  Exécutez une requête depuis l'interface.
+
+5.  Notez le code HTTP retourné.
+
+6.  Identifiez les champs de la réponse.
+
+7.  Reproduisez la requête dans R dans les chapitres suivants.
+
+## Exercice – Explorer une API (corrigé) (1/8)
+
+1. Repérez un endpoint de lecture
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 1. Endpoint de lecture"}
+Endpoint de lecture en méthode `GET` :
+
+* **Chemin :** `/api/v1/gaspar/catnat` (*Lister les arrêtés de catastrophe naturelle*)[cite: 1]
+* **URL complète :** `https://georisques.gouv.fr/api/v1/gaspar/catnat`
+* **Rôle :** Lister les arrêtés de catastrophe naturelle selon une emprise spatiale (rayon autour d'un point) ou une/plusieurs communes (dans la limite de 10 codes INSEE, non cumulable avec la recherche au rayon)[cite: 1].
+:::
+
+## Exercice – Explorer une API (corrigé) (2/8)
+
+2. Identifiez ses paramètres
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 2. Paramètres de l'endpoint"}
+Les 5 paramètres `query` présents sur l'endpoint sont :
+
+* `rayon` (`integer($int32)`) : rayon de recherche en mètres, limité à `10 000` m, valeur par défaut `1000`[cite: 1].
+* `latlon` (`string`) : point sous la forme `longitude,latitude` avec le point comme séparateur décimal (ex. `2.29253,48.92572`)[cite: 1].
+* `code_insee` (`string`) : code(s) INSEE de commune séparés par des virgules (ex. `31555` ou `45234,45100`), maximum `10` codes ; incompatible avec une recherche au rayon[cite: 1].
+* `page` (`integer($int32)`) : numéro de la page (ex. `1`)[cite: 1].
+* `page_size` (`integer($int32)`) : taille des pages (ex. `10`)[cite: 1].
+:::
+
+## Exercice – Explorer une API (corrigé) (3/8)
+
+3. Distinguez les paramètres obligatoires des paramètres facultatifs
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 3. Paramètres obligatoires vs facultatifs"}
+* **Paramètres obligatoires :** aucun n'est marqué comme obligatoire dans la spécification de l'endpoint (les champs ont des valeurs par défaut ou sont laissés vides dans l'interface)[cite: 1].
+* **Paramètres facultatifs :** `rayon`, `latlon`, `code_insee`, `page` et `page_size` (en veillant à ne pas combiner `code_insee` avec une recherche au rayon)[cite: 1].
+:::
+
+## Exercice – Explorer une API (corrigé) (4/8)
+
+4. Exécutez une requête depuis l'interface
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 4. Exécution depuis l'interface"}
+Avec ces valeurs (`code_insee = 31555`, `page = 1`, `page_size = 10`, `rayon = 1000` et `latlon` vide), la requête exécutée correspond à :[cite: 1]
+
+```text
+[https://georisques.gouv.fr/api/v1/gaspar/catnat?rayon=1000&code_insee=31555&page=1&page_size=10](https://georisques.gouv.fr/api/v1/gaspar/catnat?rayon=1000&code_insee=31555&page=1&page_size=10)
+```
+
+:::
+
+## Exercice – Explorer une API (corrigé) (5/8)
+
+5. Notez le code HTTP retourné
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 5. Code HTTP retourné"}
+
+Code HTTP nominal : 200 OK lorsque la requête aboutit.
+
+Autres codes possibles : 400 Bad Request en cas de paramètre invalide ou de combinaison non autorisée (ex. code_insee avec recherche au rayon ou plus de 10 codes), ou 429 Too Many Requests en cas de dépassement de la limite d'appels.
+:::
+
+
+## Exercice – Explorer une API (corrigé) (6/8)
+
+6. Identifiez les champs de la réponse
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 6. Champs de la réponse"}
+La réponse est renvoyée au format JSON et contient :
+
+data : tableau des arrêtés de catastrophe naturelle correspondant aux critères (avec notamment les informations de commune, risque, dates d'événement et d'arrêté) ;
+
+les informations et liens de pagination (page, page_size, total_count, next, previous).
+:::
+
+
+## Exercice – Explorer une API (corrigé) (7/8)
+
+7. Reproduisez la requête dans R
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 7. Reproduction de la requête dans R"}
+
+```r
+library(httr2)
+library(dplyr)
+
+resp <- request("https://georisques.gouv.fr/api/v1/gaspar/catnat") |>
+  req_url_query(
+    rayon = 1000,
+    code_insee = "31555",
+    page = 1,
+    page_size = 10
+  ) |>
+  req_perform()
+
+# Code HTTP retourné
+resp_status(resp)
+
+# Corps JSON converti en liste / tableau
+body <- resp_body_json(resp, simplifyVector = TRUE)
+
+catnat_df <- as_tibble(body$data)
+```
+:::
+
+## Exercice – Explorer une API (corrigé) (8/8)
+
+```r
+catnat_df
+
+# A tibble: 10 × 8
+   code_national_catnat date_debut_evt date_fin_evt date_publication_arrete date_publication_jo libelle_risque_jo                 code_insee libelle_commune
+   <chr>                <chr>          <chr>        <chr>                   <chr>               <chr>                             <chr>      <chr>          
+ 1 INTE0000364A         10/06/2000     10/06/2000   21/07/2000              01/08/2000          Inondations et/ou Coulées de Boue 31555      Toulouse       
+ 2 INTE0000771A         01/03/1999     31/12/1999   27/12/2000              29/12/2000          Sécheresse                        31555      Toulouse       
+ 3 INTE0000771A         01/04/1999     31/12/1999   27/12/2000              29/12/2000          Sécheresse                        31555      Toulouse       
+ 4 INTE0000771A         01/01/1998     31/12/1999   27/12/2000              29/12/2000          Sécheresse                        31555      Toulouse       
+ 5 INTE0000771A         01/01/1998     31/12/1998   27/12/2000              29/12/2000          Sécheresse                        31555      Toulouse       
+ 6 INTE0100649A         01/01/1998     30/09/2000   15/11/2001              01/12/2001          Sécheresse                        31555      Toulouse       
+ 7 INTE0300360A         04/02/2003     05/02/2003   26/06/2003              27/06/2003          Inondations et/ou Coulées de Boue 31555      Toulouse       
+ 8 INTE0300377A         01/01/2002     30/09/2002   08/07/2003              26/07/2003          Sécheresse                        31555      Toulouse       
+ 9 INTE0300592A         16/06/2003     16/06/2003   03/10/2003              19/10/2003          Inondations et/ou Coulées de Boue 31555      Toulouse       
+10 INTE0400918A         01/07/2003     30/09/2003   11/01/2005              01/02/2005          Sécheresse                        31555      Toulouse   
+```

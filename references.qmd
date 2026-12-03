@@ -1,0 +1,85 @@
+---
+editor: 
+  markdown: 
+    wrap: 72
+---
+
+# Liens utiles {.backgroundTitre .unnumbered}
+
+## Documentation R {.unnumbered}
+
+-   httr2 :
+
+<https://httr2.r-lib.org/>
+
+-   jsonlite :
+
+<https://jsonlite.tidyverse.org/>
+
+-   plumber :
+
+<https://www.rplumber.io/>
+
+-   purrr :
+
+<https://purrr.tidyverse.org/>
+
+-   dplyr :
+
+<https://dplyr.tidyverse.org/>
+
+## API et standards {.unnumbered}
+
+-   OpenAPI Initiative :
+
+<https://www.openapis.org/>
+
+-   Spécification OpenAPI :
+
+<https://spec.openapis.org/oas/latest.html>
+
+-   Swagger :
+
+<https://swagger.io/>
+
+-   HTTP – MDN Web Docs :
+
+<https://developer.mozilla.org/fr/docs/Web/HTTP>
+
+-   JSON :
+
+<https://www.json.org/json-fr.html>
+
+## API publiques {.unnumbered}
+
+-   API.gouv.fr :
+
+<https://api.gouv.fr/>
+
+-   data.gouv.fr :
+
+<https://www.data.gouv.fr/>
+
+-   API Adresse :
+
+<https://adresse.data.gouv.fr/api-doc/adresse>
+
+-   Agence BIO – API Professionnels du BIO :
+
+<https://www.data.gouv.fr/dataservices/api-professionnels-bio>
+
+## Exemple de package métier {.unnumbered}
+
+-   rAgenceBio – GitHub :
+
+<https://github.com/ddotta/rAgenceBio>
+
+## Pour aller plus loin {.unnumbered}
+
+-   OAuth 2.0 : RFC 6749
+
+<https://www.rfc-editor.org/rfc/rfc6749>
+
+-   HTTP Semantics : RFC 9110
+
+<https://www.rfc-editor.org/rfc/rfc9110>

@@ -1,0 +1,186 @@
+---
+title: "Formation-R-perfectionnement"
+subtitle: "Module Interagir avec les API avec R"
+date: today
+date-format: "DD/MM/YYYY"
+author: "SSP/DEMESIS"
+description: |
+  Support de formation R-perfectionnement : Module Interagir avec les API avec R 
+slide-tone: false # for blind readers
+chalkboard: false # press the B key to toggle chalkboard
+transition: slide
+fig-cap-location: bottom
+# toc: true
+# toc-title: Sommaire
+# toc-depth: 1
+# toc-float: true
+# multiplex: true
+execute:
+  echo: true
+  warning: false
+  cache: false
+editor:
+  render-on-save: true
+  markdown: 
+    wrap: 72
+---
+
+## Avant-propos {.unnumbered}
+
+Ce diaporama de formation a été rédigé dans le but d'être le support
+visuel des formations dispensées au
+[SSM Agriculture](https://agreste.agriculture.gouv.fr/).
+
+Ces formations s'adressent à des agents qui ont suivi **la formation R
+initiation**.
+
+::: callout-note
+## Champ couvert par cette formation {.unnumbered}
+
+**Ce support couvre l'interaction avec les API avec R**, pour comprendre,
+consommer et créer des API.
+
+Ce module se décompose en plusieurs chapitres :
+
+-   01 - Comprendre les API
+
+-   02 - Consommer une API avec R
+
+-   03 - Créer une API avec R
+
+-   04 - Bonnes pratiques et synthèse
+
+-   05 - Annexes : liens utiles
+
+Ce support est orienté pour être utile aux agents du SSM Agriculture et se
+concentre sur une utilisation de R via
+[RStudio](https://posit.co/download/rstudio-desktop/) qui est mise à
+disposition des agents sur la plateforme interne Cerise basée sur
+RStudio Workbench.
+:::
+
+## Installation des packages {.unnumbered}
+
+Les exemples s'appuient sur les packages suivants :
+
+```{r}
+#| eval: false
+packages <- c(
+  "httr2", "jsonlite", "dplyr", "purrr", "tibble",
+  "plumber", "testthat"
+)
+
+# Installer uniquement les packages absents
+a_installer <- packages[
+  !vapply(packages, requireNamespace, logical(1), quietly = TRUE)
+]
+
+if (length(a_installer) > 0) {
+  install.packages(a_installer)
+}
+```
+
+::: callout-important
+Les API externes peuvent évoluer, être temporairement indisponibles ou
+modifier leurs conditions d'accès. Les exemples sont pédagogiques :
+consultez toujours la documentation officielle avant de les réutiliser
+dans un traitement de production.
+:::
+
+## Chapitre 01 : Comprendre les API {.unnumbered}
+
+-   Qu'est-ce qu'une API ?
+
+-   Vocabulaire essentiel
+
+-   Une API n'est pas nécessairement publique
+
+-   Le protocole HTTP
+
+-   Les méthodes HTTP
+
+-   Les codes de statut
+
+-   REST
+
+-   JSON et ses structures
+
+-   Lire une documentation API et utiliser Swagger
+
+-   API ou web scraping ?
+
+{{< include 01-comprendre-les-api.qmd >}}
+
+{{< include 02-http-rest-json.qmd >}}
+
+{{< include 03-documentation-swagger.qmd >}}
+
+{{< include 04-api-et-webscraping.qmd >}}
+
+## Chapitre 02 : Consommer une API avec R {.unnumbered}
+
+-   Effectuer une première requête depuis R
+
+-   Construire des requêtes avec httr2
+
+-   Transformer une réponse JSON en données R
+
+-   Paramètres, filtres et pagination
+
+-   Utiliser des packages R qui encapsulent des API
+
+-   Fiabiliser les appels API
+
+-   Authentification et gestion des secrets
+
+{{< include 05-premiere-requete.qmd >}}
+
+{{< include 06-httr2.qmd >}}
+
+{{< include 07-json-et-tableaux.qmd >}}
+
+{{< include 08-parametres-pagination.qmd >}}
+
+{{< include 09-packages-r.qmd >}}
+
+{{< include 10-fiabiliser-les-appels.qmd >}}
+
+{{< include 11-authentification-secrets.qmd >}}
+
+## Chapitre 03 : Créer une API avec R {.unnumbered}
+
+-   Créer une API avec plumber
+
+-   Tester et documenter une API plumber
+
+-   Sécurité et déploiement
+
+{{< include 12-creer-api-plumber.qmd >}}
+
+{{< include 13-tester-documenter-api.qmd >}}
+
+{{< include 14-securite-deploiement.qmd >}}
+
+## Chapitre 04 : Bonnes pratiques et synthèse {.unnumbered}
+
+-   Bonnes pratiques et reproductibilité
+
+-   Travaux pratiques – Synthèse
+
+{{< include 15-bonnes-pratiques.qmd >}}
+
+{{< include 16-exercices.qmd >}}
+
+## Chapitre 05 : Annexes : liens utiles {.unnumbered}
+
+-   Documentation R
+
+-   API et standards
+
+-   API publiques
+
+-   Exemple de package métier
+
+-   Pour aller plus loin
+
+{{< include references.qmd >}}
