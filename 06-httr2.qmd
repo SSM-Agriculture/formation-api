@@ -1,0 +1,196 @@
+---
+editor: 
+  markdown: 
+    wrap: 72
+---
+
+# Construire des requêtes avec httr2 {.backgroundTitre}
+
+## Pourquoi httr2 ?
+
+Le package `{httr2}` fournit une interface moderne pour construire,
+envoyer et traiter des requêtes HTTP.
+
+```{r}
+#| eval: false
+install.packages("httr2") 
+library(httr2)
+```
+
+## Construire une requête
+
+L'API Agify est utilisée comme exemple pédagogique.
+
+```{r}
+library(httr2)
+
+requete <- request("https://api.agify.io") |>
+  req_url_query(name = "jean")
+
+requete
+```
+
+`req_url_query()` ajoute les paramètres à l'URL en prenant en charge
+leur encodage.
+
+## Envoyer la requête
+
+```{r}
+#| error: true
+reponse <- requete |>
+  req_perform()
+
+resp_status(reponse)
+```
+
+## Décoder le JSON
+
+```{r}
+#| error: true
+donnees <- resp_body_json(reponse)
+
+donnees
+```
+
+## Les fonctions essentielles
+
+| Fonction            | Rôle                          |
+|---------------------|-------------------------------|
+| `request()`         | Créer une requête             |
+| `req_url_query()`   | Ajouter des paramètres d'URL  |
+| `req_headers()`     | Ajouter des en-têtes          |
+| `req_body_json()`   | Définir un corps JSON         |
+| `req_timeout()`     | Définir un délai maximal      |
+| `req_perform()`     | Envoyer la requête            |
+| `resp_status()`     | Lire le statut HTTP           |
+| `resp_body_json()`  | Décoder une réponse JSON      |
+
+## Exercice – API BAN
+
+L'API Adresse (Base Adresse Nationale) permet de rechercher des
+adresses.
+
+Documentation :
+[https://adresse.data.gouv.fr/api-doc/adresse](https://adresse.data.gouv.fr/api-doc/adresse).
+
+```{r}
+#| error: true
+reponse <- request("https://api-adresse.data.gouv.fr/search/") |>
+  req_url_query(
+    q = "2 Route de Narbonne",
+    limit = 5
+  ) |>
+  req_perform()
+
+donnees <- resp_body_json(reponse)
+
+str(donnees, max.level = 2)
+```
+
+## Questions Exercice – API BAN 
+
+Questions :
+
+1.  combien de résultats sont retournés ?
+
+2.  où se trouvent les propriétés de chaque résultat ?
+
+3.  où se trouvent les coordonnées géographiques ?
+
+4.  comment modifier le nombre maximal de résultats ?
+
+## Questions Exercice – API BAN (corrigé) (1/5)
+
+1.  combien de résultats sont retournés ?
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 1. Nombre de résultats"}
+Les résultats sont dans l'élément `features` de la réponse. Il suffit d'en mesurer la longueur :
+
+```{r}
+#| error: true
+length(donnees$features)
+```
+
+On obtient au plus 5 résultats, car c'est la valeur du paramètre `limit` utilisée dans la requête (moins si l'API trouve moins de correspondances).
+:::
+
+## Questions Exercice – API BAN (corrigé) (2/5)
+
+2.  où se trouvent les propriétés de chaque résultat ?
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 2. Propriétés de chaque résultat"}
+La réponse est un objet GeoJSON de type `FeatureCollection`. Chaque élément de `features` est un `Feature` qui contient un élément `properties` :
+
+```{r}
+#| error: true
+names(donnees)
+
+donnees$features[[1]]$properties
+```
+
+On y trouve notamment :
+
+`label` : l'adresse complète ;
+
+`score` : le score de pertinence du résultat ;
+
+`postcode` et `citycode` : le code postal et le code INSEE de la commune ;
+
+`city` : le nom de la commune ;
+
+`type` : le niveau de précision (numéro, rue, lieu-dit, commune, etc.).
+:::
+
+## Questions Exercice – API BAN (corrigé) (3/5)
+
+3.  où se trouvent les coordonnées géographiques ?
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 3. Coordonnées géographiques"}
+Les coordonnées sont dans l'élément `geometry` de chaque `Feature`, sous `coordinates` :
+
+```{r}
+#| error: true
+donnees$features[[1]]$geometry$coordinates
+```
+
+Conformément à la norme GeoJSON, l'ordre est **longitude puis latitude** (WGS 84). Les propriétés `x` et `y` de `properties` contiennent quant à elles les coordonnées projetées (Lambert 93).
+
+## Questions Exercice – API BAN (corrigé) (4/5)
+
+Pour récupérer les coordonnées de tous les résultats :
+
+```{r}
+#| error: true
+coords <- do.call(
+  rbind,
+  lapply(donnees$features, function(f) unlist(f$geometry$coordinates))
+)
+colnames(coords) <- c("longitude", "latitude")
+
+coords
+```
+:::
+
+## Questions Exercice – API BAN (corrigé) (5/5)
+
+4.  Comment modifier le nombre maximal de résultats ?
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 4. Modifier le nombre maximal de résultats"}
+Il suffit de changer la valeur du paramètre `limit` dans `req_url_query()` :
+
+```{r}
+#| error: true
+reponse <- request("https://api-adresse.data.gouv.fr/search/") |>
+  req_url_query(
+    q = "2 Route de Narbonne",
+    limit = 10
+  ) |>
+  req_perform()
+
+donnees <- resp_body_json(reponse)
+
+length(donnees$features)
+```
+
+La valeur maximale autorisée est précisée dans la documentation de l'API.
+:::
