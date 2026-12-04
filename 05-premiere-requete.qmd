@@ -1,0 +1,143 @@
+---
+editor: 
+  markdown: 
+    wrap: 72
+---
+
+# Effectuer une première requête depuis R {.backgroundTitre}
+
+## Une requête GET avec les fonctions de base de R
+
+Pour comprendre le mécanisme, on peut commencer avec `readLines()` et
+une URL construite simplement.
+
+L'API de démonstration [Agify](https://agify.io/) estime un âge à partir
+d'un prénom. Elle ne doit pas être utilisée comme source statistique
+fiable : elle sert ici uniquement à illustrer une requête.
+
+```{r}
+#| error: true
+url <- "https://api.agify.io/?name=jean"
+
+reponse <- readLines(url, warn = FALSE)
+
+reponse
+```
+
+Le contenu reçu est du texte. Il faut le convertir pour pouvoir
+manipuler ses propriétés.
+
+## Convertir la réponse en données exploitables
+
+Pour convertir le texte JSON en un objet R, on peut utiliser la fonction `fromJSON()` du package `{jsonlite}`.
+
+```{r}
+#| error: true
+library(jsonlite)
+
+donnees <- fromJSON(texte_json)
+
+donnees
+```
+
+## Limites de cette première méthode
+
+Cette approche est utile pour découvrir le principe, mais elle devient
+vite limitée :
+
+-   construction manuelle des URL ;
+
+-   gestion limitée des en-têtes et du corps de requête ;
+
+-   gestion des erreurs à compléter ;
+
+-   authentification et pagination moins pratiques ;
+
+-   contrôle du statut HTTP moins explicite.
+
+Pour des développements réutilisables, privilégiez un client HTTP dédié
+comme `{httr2}`.
+
+## Exercice – Modifier la requête
+
+1.  Remplacez `jean` par un autre prénom.
+
+2.  Observez les propriétés de la réponse.
+
+3.  Essayez de récupérer une réponse pour plusieurs prénoms.
+
+4.  Identifiez les limites de cette API de démonstration.
+  
+## Exercice – Modifier la requête (corrigé) (1/4)
+
+1.  Remplacez `jean` par un autre prénom.
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 1. Changer de prénom"}
+Il suffit de modifier la valeur du paramètre `name` dans l'URL :
+
+```{r}
+#| error: true
+url <- "https://api.agify.io/?name=damien"
+
+reponse <- readLines(url, warn = FALSE)
+reponse
+```
+:::
+
+## Exercice – Modifier la requête (corrigé) (2/4)
+
+2.  Observez les propriétés de la réponse.
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 2. Propriétés de la réponse"}
+```{r}
+#| error: true
+donnees <- fromJSON(reponse)
+
+str(donnees)
+names(donnees)
+```
+
+La réponse est un objet JSON contenant trois champs :
+
+`name` : le prénom interrogé, tel qu'il a été transmis dans la requête ;
+
+`age` : l'âge estimé pour ce prénom (`null` si l'API ne dispose d'aucune donnée) ;
+
+`count` : le nombre d'observations utilisées pour calculer cette estimation.
+:::
+
+## Exercice – Modifier la requête (corrigé) (3/4)
+
+3.  Essayez de récupérer une réponse pour plusieurs prénoms.
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 3. Plusieurs prénoms"}
+L'API accepte un paramètre `name[]` répété pour chaque prénom. La réponse est alors un tableau JSON, que `fromJSON()` convertit directement en `data.frame` :
+
+```{r}
+#| error: true
+url <- "https://api.agify.io/?name[]=jean&name[]=damien&name[]=hervé"
+
+donnees <- fromJSON(readLines(url, warn = FALSE))
+
+donnees
+```
+
+On obtient une ligne par prénom, avec les colonnes `name`, `age` et `count`.
+:::
+
+## Exercice – Modifier la requête (corrigé) (4/4)
+
+4.  Identifiez les limites de cette API de démonstration.
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 4. Limites de l'API"}
+-   l'estimation est calculée à partir de prénoms : elle n'a aucune valeur statistique ;
+
+-   le nombre de requêtes gratuites est limité par jour ;
+
+-   le nombre de prénoms par requête est limité ;
+
+-   la construction manuelle de l'URL devient fastidieuse dès que le nombre de paramètres augmente ;
+
+-   aucune garantie de disponibilité ni de stabilité du format de réponse.
+:::
+
