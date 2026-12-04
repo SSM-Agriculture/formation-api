@@ -15,6 +15,8 @@ L'API de démonstration [Agify](https://agify.io/) estime un âge à partir
 d'un prénom. Elle ne doit pas être utilisée comme source statistique
 fiable : elle sert ici uniquement à illustrer une requête.
 
+Nous utiliserons Onyxia pour exécuter le code R de cette partie car cette API ne figure pas sur la liste blanche de Cerise.
+
 ```{r}
 #| error: true
 url <- "https://api.agify.io/?name=jean"
