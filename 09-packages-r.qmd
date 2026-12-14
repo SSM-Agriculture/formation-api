@@ -1,0 +1,95 @@
+---
+editor: 
+  markdown: 
+    wrap: 72
+---
+
+# Utiliser des packages R qui encapsulent des API {.backgroundTitre}
+
+## Pourquoi utiliser un package métier ?
+
+Un package R peut proposer une interface simplifiée au-dessus d'une API.
+Il masque une partie des détails HTTP et fournit des fonctions adaptées
+à un domaine.
+
+Avantages possibles :
+
+-   fonctions métier plus faciles à mémoriser ;
+
+-   paramètres et valeurs par défaut homogènes ;
+
+-   conversion des réponses en objets R ;
+
+-   réutilisation du code ;
+
+-   centralisation de la maintenance des appels.
+
+## Limites d'un package métier
+
+-   le package peut ne pas exposer tous les endpoints ;
+
+-   il dépend de l'évolution de l'API ;
+
+-   il peut être moins réactif qu'un appel direct lors d'un changement ;
+
+-   il faut vérifier sa maintenance et sa documentation.
+
+## Exemple : rAgenceBio
+
+Le package [`rAgenceBio`](https://github.com/ddotta/rAgenceBio)
+constitue un exemple de package R qui facilite l'accès aux données de
+l'Agence BIO.
+
+Avant de l'utiliser, consulter le README et la documentation du dépôt
+pour vérifier :
+
+-   les fonctions disponibles ;
+
+-   les paramètres ;
+
+-   les endpoints effectivement appelés ;
+
+-   les formats retournés ;
+
+-   la version de l'API prise en charge.
+
+```r
+# Installation depuis GitHub si nécessaire
+# install.packages("remotes")
+# remotes::install_github("ddotta/rAgenceBio")
+
+# library(rAgenceBio)
+# Consulter ?fonction ou la documentation du package
+```
+
+## Autres exemples
+
+-   [`eurostat`](https://cran.r-project.org/package=eurostat) : données
+    Eurostat ;
+
+-   [`riods`](https://cran.r-project.org/package=riods) : accès aux
+    données OCDE ;
+
+-   [`httr2`](https://httr2.r-lib.org/) : client HTTP généraliste ;
+
+-   [`jsonlite`](https://jsonlite.tidyverse.org/) : lecture et écriture
+    JSON.
+
+Les packages disponibles et leurs fonctions évoluent : vérifier leur
+état de maintenance avant un usage durable.
+
+## Exercice – Comparer deux approches
+
+Sur une même source :
+
+1.  effectuer une requête HTTP avec `{httr2}` ;
+
+2.  rechercher un package R qui encapsule cette API ;
+
+3.  comparer les paramètres nécessaires ;
+
+4.  comparer les données retournées ;
+
+5.  relever ce que le package simplifie ;
+
+6.  identifier les cas où un appel direct reste nécessaire.

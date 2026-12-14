@@ -35,7 +35,7 @@ Ces formations s'adressent à des agents qui ont suivi **la formation R
 initiation**.
 
 ::: callout-note
-## Champ couvert par cette formation {.unnumbered}
+**Champ couvert par cette formation**
 
 **Ce support couvre l'interaction avec les API avec R**, pour comprendre,
 consommer et créer des API.
@@ -59,11 +59,11 @@ disposition des agents sur la plateforme interne Cerise basée sur
 RStudio Workbench.
 :::
 
-## Installation des packages {.unnumbered}
+## Installation des packages
 
 Les exemples s'appuient sur les packages suivants :
 
-```{r}
+```{.r}
 #| eval: false
 packages <- c(
   "httr2", "jsonlite", "dplyr", "purrr", "tibble",
@@ -87,7 +87,7 @@ consultez toujours la documentation officielle avant de les réutiliser
 dans un traitement de production.
 :::
 
-## Chapitre 01 : Comprendre les API {.unnumbered}
+## Chapitre 01 : Comprendre les API
 
 -   Qu'est-ce qu'une API ?
 
@@ -117,7 +117,7 @@ dans un traitement de production.
 
 {{< include 04-api-et-webscraping.qmd >}}
 
-## Chapitre 02 : Consommer une API avec R {.unnumbered}
+## Chapitre 02 : Consommer une API avec R
 
 -   Effectuer une première requête depuis R
 
@@ -147,7 +147,7 @@ dans un traitement de production.
 
 {{< include 11-authentification-secrets.qmd >}}
 
-## Chapitre 03 : Créer une API avec R {.unnumbered}
+## Chapitre 03 : Créer une API avec R
 
 -   Créer une API avec plumber
 
@@ -161,7 +161,7 @@ dans un traitement de production.
 
 {{< include 14-securite-deploiement.qmd >}}
 
-## Chapitre 04 : Bonnes pratiques et synthèse {.unnumbered}
+## Chapitre 04 : Bonnes pratiques et synthèse
 
 -   Bonnes pratiques et reproductibilité
 
@@ -171,7 +171,7 @@ dans un traitement de production.
 
 {{< include 16-exercices.qmd >}}
 
-## Chapitre 05 : Annexes : liens utiles {.unnumbered}
+## Chapitre 05 : Annexes : liens utiles
 
 -   Documentation R
 

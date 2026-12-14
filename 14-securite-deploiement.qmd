@@ -1,0 +1,91 @@
+---
+editor: 
+  markdown: 
+    wrap: 72
+---
+
+# Sécurité et déploiement {.backgroundTitre}
+
+## Une API locale n'est pas une API de production
+
+Lancer `plumber` sur son poste permet de développer et de tester. Pour
+rendre le service accessible à d'autres applications, il faut organiser
+son hébergement et son exploitation.
+
+Questions à traiter avant un déploiement :
+
+-   sur quelle machine ou plateforme le service s'exécute-t-il ?
+
+-   comment le processus est-il démarré et arrêté ?
+
+-   comment le service est-il rendu accessible sur le réseau ?
+
+-   comment le trafic est-il chiffré en HTTPS ?
+
+-   comment les utilisateurs ou applications sont-ils authentifiés ?
+
+-   où sont stockés les secrets ?
+
+-   comment les logs et erreurs sont-ils suivis ?
+
+-   qui assure la maintenance et les mises à jour ?
+
+## Sécurité
+
+Bonnes pratiques :
+
+-   ne pas exposer de données sensibles sans cadre d'accès adapté ;
+
+-   valider les paramètres reçus ;
+
+-   appliquer le principe du moindre privilège ;
+
+-   ne pas renvoyer de détails internes dans les messages d'erreur ;
+
+-   utiliser HTTPS ;
+
+-   protéger les secrets ;
+
+-   limiter les accès réseau ;
+
+-   journaliser sans enregistrer de secrets ou de données personnelles
+    inutiles.
+
+## Déploiement dans un environnement professionnel
+
+Le déploiement doit être étudié avec les équipes responsables de
+l'infrastructure et de la sécurité. Il peut impliquer un reverse proxy,
+un mécanisme d'authentification, une supervision, des règles réseau et
+une procédure de mise à jour.
+
+Dans un environnement Posit Workbench ou Onyxia, distinguer :
+
+-   une API lancée temporairement dans une session interactive ;
+
+-   un service hébergé de manière pérenne ;
+
+-   une API interne accessible uniquement depuis un réseau ou un espace
+    autorisé.
+
+La disponibilité d'un environnement R ne garantit pas à elle seule
+l'exposition réseau, la haute disponibilité ou la supervision du
+service.
+
+## Exercice – Préparer un déploiement
+
+Pour l'API créée dans le chapitre précédent, rédiger une fiche de
+déploiement précisant :
+
+1.  les utilisateurs et applications autorisés ;
+
+2.  les données exposées ;
+
+3.  les modalités d'authentification ;
+
+4.  le mode d'hébergement ;
+
+5.  la gestion des secrets ;
+
+6.  les logs et la supervision ;
+
+7.  les modalités de mise à jour.

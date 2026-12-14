@@ -1,0 +1,124 @@
+---
+editor: 
+  markdown: 
+    wrap: 72
+---
+
+# Créer une API avec plumber {.backgroundTitre}
+
+## Pourquoi créer une API ?
+
+Une API peut permettre de rendre un traitement R accessible à d'autres
+applications ou utilisateurs, sans leur transmettre le script ou la base
+de données sous-jacente.
+
+Exemples :
+
+-   exposer un indicateur calculé avec R ;
+
+-   fournir un service utilisé par une application Shiny ;
+
+-   partager un résultat entre plusieurs outils ;
+
+-   centraliser un traitement commun.
+
+## Installer plumber
+
+```{.r}
+#| eval: false
+install.packages("plumber")
+```
+
+Documentation : [https://www.rplumber.io/](https://www.rplumber.io/).
+
+## Premier endpoint
+
+Créer un fichier `plumber.R` :
+
+```{.r}
+#* Présentation de l'API
+#* @get /
+function() {
+  list(
+    nom = "API SSM Agriculture",
+    version = "1.0",
+    statut = "OK"
+  )
+}
+```
+
+Démarrer le serveur :
+
+```{.r}
+#| eval: false
+library(plumber)
+
+pr("plumber.R") |>
+  pr_run(port = 8000)
+```
+
+Ouvrir ensuite `http://localhost:8000/` dans un navigateur.
+
+## Ajouter un endpoint avec paramètre
+
+Dans le même fichier :
+
+```r
+#* Retourner un indicateur pour une année
+#* @param annee Année demandée
+#* @get /indicateur
+function(annee = 2025) {
+
+  annee <- suppressWarnings(as.integer(annee))
+
+  if (is.na(annee) || annee < 2000 || annee > 2100) {
+    stop("Le paramètre annee doit être une année valide.")
+  }
+
+  list(
+    annee = annee,
+    indicateur = "Nombre d'exploitations",
+    valeur = 389000
+  )
+}
+```
+
+Tester :
+
+-   `http://localhost:8000/indicateur`
+
+-   `http://localhost:8000/indicateur?annee=2024`
+
+La valeur est fictive et sert uniquement à illustrer la structure d'une
+réponse.
+
+## Retourner plusieurs observations
+
+```r
+#* Retourner plusieurs indicateurs
+#* @get /indicateurs
+function() {
+  data.frame(
+    annee = c(2023, 2024, 2025),
+    valeur = c(395000, 392000, 389000)
+  )
+}
+```
+
+## Exercice – Première API métier
+
+Créer une API qui expose un indicateur agricole :
+
+1.  créer un fichier `plumber.R` ;
+
+2.  ajouter un endpoint `/` ;
+
+3.  ajouter un endpoint `/indicateur` ;
+
+4.  accepter un paramètre `annee` ;
+
+5.  vérifier la validité de ce paramètre ;
+
+6.  retourner une réponse structurée ;
+
+7.  tester les endpoints depuis un navigateur.

@@ -1,0 +1,88 @@
+---
+editor: 
+  markdown: 
+    wrap: 72
+---
+
+# Fiabiliser les appels API {.backgroundTitre}
+
+## Contrôler le statut HTTP
+
+`req_perform()` signale par défaut les réponses HTTP en erreur. Il est
+possible de personnaliser le traitement des erreurs.
+
+```{.r}
+#| error: true
+library(httr2)
+
+reponse <- request("https://api.agify.io") |>
+  req_url_query(name = "jean") |>
+  req_timeout(20) |>
+  req_perform()
+
+resp_status(reponse)
+```
+
+## Délais d'attente et nouvelles tentatives
+
+Un service peut être lent ou temporairement indisponible.
+
+```{.r}
+#| error: true
+reponse <- request("https://api.agify.io") |>
+  req_url_query(name = "jean") |>
+  req_timeout(30) |>
+  req_retry(
+    max_tries = 3,
+    backoff = ~ 1
+  ) |>
+  req_perform()
+```
+
+Les nouvelles tentatives doivent être utilisées avec discernement. Elles
+sont particulièrement utiles pour certaines erreurs temporaires (par
+exemple 429 ou 503), mais ne corrigent pas une requête invalide ou un
+problème d'autorisation.
+
+## Limiter les appels
+
+-   respecter les quotas publiés ;
+
+-   éviter les boucles qui interrogent inutilement le serveur ;
+
+-   utiliser la pagination correctement ;
+
+-   mettre en cache les réponses lorsque c'est pertinent ;
+
+-   ne pas lancer des appels parallèles sans vérifier les limites du
+    service.
+
+## Tracer les extractions
+
+Pour un traitement reproductible, conserver si possible :
+
+-   la date et l'heure de collecte ;
+
+-   l'URL et les paramètres utilisés ;
+
+-   la version ou date de référence de la source ;
+
+-   le statut de la requête ;
+
+-   le nombre de résultats ;
+
+-   les éventuels messages d'erreur.
+
+## Exercice – Rendre un appel robuste
+
+Reprenez un script des chapitres précédents et ajoutez :
+
+1.  un timeout ;
+
+2.  une gestion explicite des erreurs ;
+
+3.  des tentatives en cas d'erreur temporaire ;
+
+4.  un contrôle du nombre de résultats ;
+
+5.  une trace de la date de collecte.

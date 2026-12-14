@@ -1,0 +1,70 @@
+---
+editor: 
+  markdown: 
+    wrap: 72
+---
+
+# Tester et documenter une API plumber {.backgroundTitre}
+
+## Documentation automatique
+
+`plumber` peut exposer une documentation interactive basée sur OpenAPI,
+consultable avec Swagger UI.
+
+Après le démarrage de l'API, ouvrir généralement :
+
+`http://localhost:8000/__docs__/`
+
+Cette interface permet de consulter les routes documentées et de les
+essayer.
+
+## Documenter les paramètres
+
+Les annotations `@param`, `@get`, `@post` et les commentaires
+descriptifs contribuent à la documentation de l'API.
+
+Exemple :
+
+```r
+#* Rechercher un indicateur
+#* Retourne une valeur pour une année donnée.
+#* @param annee Année de référence
+#* @get /indicateur
+function(annee = 2025) {
+  list(
+    annee = as.integer(annee),
+    valeur = 389000
+  )
+}
+```
+
+## Tester depuis R avec httr2
+
+Une API locale peut être interrogée comme toute API HTTP :
+
+```{.r}
+#| eval: false
+library(httr2)
+
+reponse <- request("http://127.0.0.1:8000/indicateur") |>
+  req_url_query(annee = 2025) |>
+  req_perform()
+
+resp_status(reponse)
+resp_body_json(reponse)
+```
+
+Ce code suppose que le serveur plumber est déjà démarré dans une autre
+session.
+
+## Exercice – Tester son API
+
+1.  tester chaque endpoint avec Swagger UI ;
+
+2.  tester les paramètres valides et invalides ;
+
+3.  vérifier le statut HTTP ;
+
+4.  interroger l'API depuis un second script R ;
+
+5.  vérifier que la documentation correspond au comportement réel.

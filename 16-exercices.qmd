@@ -1,0 +1,72 @@
+---
+editor: 
+  markdown: 
+    wrap: 72
+---
+
+# Travaux pratiques – Synthèse {.backgroundTitre}
+
+## TP final – De la consommation à la création d'une API
+
+### Contexte
+
+Vous souhaitez mettre à disposition un indicateur statistique agricole
+calculé à partir de données récupérées depuis une API publique.
+
+## Partie A – Découvrir la source
+
+1.  Identifier une API adaptée au besoin.
+
+2.  Lire sa documentation.
+
+3.  Repérer un endpoint et ses paramètres.
+
+4.  Tester une requête depuis Swagger si l'interface est disponible.
+
+## Partie B – Consommer l'API
+
+1.  Interroger l'API depuis R avec `{httr2}`.
+
+2.  Contrôler le statut HTTP.
+
+3.  Décoder la réponse JSON.
+
+4.  Transformer les informations utiles en tibble.
+
+5.  Gérer la pagination si nécessaire.
+
+6.  Enregistrer la date de collecte.
+
+## Partie C – Créer une API
+
+1.  Créer une API avec `{plumber}`.
+
+2.  Ajouter un endpoint `/indicateurs`.
+
+3.  Ajouter un paramètre de filtrage.
+
+4.  Retourner des données structurées.
+
+5.  Documenter et tester l'API.
+
+## Partie D – Qualité et sécurité
+
+1.  Ajouter une validation des paramètres.
+
+2.  Prévoir une gestion des erreurs.
+
+3.  Identifier les éventuels secrets.
+
+4.  Décrire les conditions nécessaires à un déploiement professionnel.
+
+## Critères de réussite
+
+-   La requête est documentée et reproductible.
+
+-   Les données retournées sont contrôlées.
+
+-   Les erreurs les plus courantes sont prises en compte.
+
+-   L'API créée répond aux attentes fonctionnelles.
+
+-   Les enjeux de sécurité et d'exploitation sont identifiés.

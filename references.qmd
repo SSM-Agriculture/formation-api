@@ -4,9 +4,9 @@ editor:
     wrap: 72
 ---
 
-# Liens utiles {.backgroundTitre .unnumbered}
+# Liens utiles {.backgroundTitre}
 
-## Documentation R {.unnumbered}
+## Documentation R
 
 -   httr2 :
 
@@ -28,7 +28,7 @@ editor:
 
 <https://dplyr.tidyverse.org/>
 
-## API et standards {.unnumbered}
+## API et standards
 
 -   OpenAPI Initiative :
 
@@ -50,7 +50,7 @@ editor:
 
 <https://www.json.org/json-fr.html>
 
-## API publiques {.unnumbered}
+## API publiques
 
 -   API.gouv.fr :
 
@@ -68,13 +68,7 @@ editor:
 
 <https://www.data.gouv.fr/dataservices/api-professionnels-bio>
 
-## Exemple de package métier {.unnumbered}
-
--   rAgenceBio – GitHub :
-
-<https://github.com/ddotta/rAgenceBio>
-
-## Pour aller plus loin {.unnumbered}
+## Pour aller plus loin
 
 -   OAuth 2.0 : RFC 6749
 
