@@ -4,9 +4,9 @@ editor:
     wrap: 72
 ---
 
-# Transformer une réponse JSON en données R {.backgroundTitre .unnumbered}
+# Transformer une réponse JSON en données R {.backgroundTitre }
 
-## Comprendre la structure reçue {.unnumbered}
+## Comprendre la structure reçue
 
 Les réponses JSON peuvent contenir des objets imbriqués et des tableaux.
 Il est important d'inspecter leur structure avant de les transformer.
@@ -19,7 +19,7 @@ précédent avec l'API Adresse.
 str(donnees, max.level = 3)
 ```
 
-## Extraire des propriétés avec purrr {.unnumbered}
+## Extraire des propriétés avec purrr
 
 Dans l'exemple de l'API Adresse, les résultats sont dans `features`.
 Chaque élément contient des propriétés et une géométrie.

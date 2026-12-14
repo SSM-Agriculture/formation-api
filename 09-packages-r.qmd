@@ -70,11 +70,6 @@ pour vérifier :
 -   [`riods`](https://cran.r-project.org/package=riods) : accès aux
     données OCDE ;
 
--   [`httr2`](https://httr2.r-lib.org/) : client HTTP généraliste ;
-
--   [`jsonlite`](https://jsonlite.tidyverse.org/) : lecture et écriture
-    JSON.
-
 Les packages disponibles et leurs fonctions évoluent : vérifier leur
 état de maintenance avant un usage durable.
 
@@ -93,3 +88,106 @@ Sur une même source :
 5.  relever ce que le package simplifie ;
 
 6.  identifier les cas où un appel direct reste nécessaire.
+
+
+## Exercice – Comparer deux approches (corrigé) (1/6)
+
+1. Effectuer une requête HTTP avec `{httr2}`
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 1. Requête HTTP directe avec {httr2}"}
+
+```{.r}
+
+chercher_adresses <- function(q, limit = 10) {
+  reponse <- request("https://api-adresse.data.gouv.fr/search/") |>
+    req_url_query(
+      q = q,
+      limit = limit
+    ) |>
+    req_perform()
+
+  donnees <- resp_body_json(reponse)
+
+  map_dfr(donnees$features, function(x) {
+    tibble(
+      nom = x$properties$label %||% x$properties$name %||% NA_character_,
+      commune = x$properties$city %||% NA_character_,
+      code_postal = x$properties$postcode %||% NA_character_,
+      longitude = x$geometry$coordinates[[1]] %||% NA_real_,
+      latitude = x$geometry$coordinates[[2]] %||% NA_real_
+    )
+  })
+}
+
+res_httr2 <- chercher_adresses(q = "78 rue de Varenne Paris", limit = 5)
+res_httr2
+```
+:::
+
+## Exercice – Comparer deux approches (corrigé) (2/6)
+
+2. Rechercher un package R qui encapsule cette API
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 2. Package R encapsulant l'API"}
+Le package R dédié au géocodage d'adresses en France est **`{banR}`** (sur CRAN).
+
+```{.r}
+# Installation si nécessaire :
+# install.packages("banR")
+
+library(banR)
+
+res_pkg <- geocode(query = "78 rue de Varenne Paris")
+```
+:::
+
+## Exercice – Comparer deux approches (corrigé) (3/6)
+
+3. Comparer les paramètres nécessaires
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 3. Comparaison des paramètres"}
+| Critère | Fonction `{httr2}` (`chercher_adresses()`) | Package `{banR}` (`geocode()`) |
+| :--- | :--- | :--- |
+| **URL de l'endpoint** | Écrite explicitement dans `request()` | Encapsulée dans `banR::geocode()` |
+| **Noms des paramètres** | `q` et `limit` (noms de l'API) | Uniquement query (chaîne d'adresse) |
+| **Encodage de la requête** | Géré par `req_url_query()` | Géré automatiquement par la fonction |
+| **Entrée tabulaire** | À boucler avec `map()` / `map_dfr()` | Prise en charge native via `geocode_tbl()` |
+:::
+
+## Exercice – Comparer deux approches (corrigé) (4/6)
+
+4. Comparer les données retournées
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 4. Comparaison des données retournées"}
+- **Avec `chercher_adresses()` (`{httr2}`)** : on ne garde que les 5 colonnes choisies (`nom`, `commune`, `code_postal`, `longitude`, `latitude`) avec un typage explicite (`NA_character_`, `NA_real_`).
+- **Avec `banR::geocode()`** : renvoie directement un `tibble` avec l'ensemble des champs renvoyés par l'API (`label`, `score`, `housenumber`, `street`, `postcode`, `citycode`, `city`, `longitude`, `latitude`, etc.) déjà mis en forme.
+
+```{.r}
+names(res_httr2)
+names(res_pkg)
+```
+:::
+
+## Exercice – Comparer deux approches (corrigé) (5/6)
+
+5. Relever ce que le package simplifie
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 5. Ce que le package simplifie"}
+- Pas besoin d'écrire `request()`, `req_url_query()`, `req_perform()` ni `resp_body_json()`.
+- Pas besoin de parcourir manuellement `donnees$features` ni de gérer chaque champ manquant avec `%||%`.
+- Fournit des fonctions prêtes à l'emploi pour le géocodage inverse (`reverse_geocode()`) et le traitement en masse (`geocode_tbl()`).
+- Offre la documentation standard R (`?geocode`) et des types de colonnes prêts pour `{dplyr}`.
+:::
+
+## Exercice – Comparer deux approches (corrigé) (6/6)
+
+6. Identifier les cas où un appel direct reste nécessaire
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 6. Quand garder un appel direct avec {httr2}"}
+Un appel direct avec `{httr2}` reste pertinent lorsque :
+
+- **L'URL ou le comportement de l'API évolue** plus vite que le package (par exemple changement d'URL ou nouveau paramètre non encore pris en charge).
+- **On veut sélectionner uniquement certaines colonnes** dès l'extraction pour limiter la mémoire ou la taille des objets.
+- **On a besoin d'un contrôle HTTP précis** : configuration proxy, en-têtes spécifiques, stratégie de *retry* (`req_retry()`), limitation de débit (`req_throttle()`) ou inspection fine de la réponse.
+- **On souhaite limiter les dépendances** d'un script ou d'un projet à `{httr2}` et au tidyverse.
+:::

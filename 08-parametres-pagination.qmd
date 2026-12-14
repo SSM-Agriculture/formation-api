@@ -4,9 +4,9 @@ editor:
     wrap: 72
 ---
 
-# Paramètres, filtres et pagination {.backgroundTitre .unnumbered}
+# Paramètres, filtres et pagination {.backgroundTitre}
 
-## Paramètres de requête {.unnumbered}
+## Paramètres de requête
 
 Les paramètres de requête (`query`) permettent de filtrer, trier ou
 limiter les résultats renvoyés par une API.
@@ -61,7 +61,7 @@ resultats
 Consultez toujours la documentation pour connaître les noms, types et
 valeurs acceptés.
 
-## Comment savoir si une API est paginée ? {.unnumbered}
+## Comment savoir si une API est paginée ?
 
 Plusieurs indices permettent de détecter une pagination avant d'écrire
 une boucle d'extraction :
@@ -77,7 +77,7 @@ une boucle d'extraction :
   `page_size = 2` ou `limit = 2` sur une collection large et vérifier si
   une URL ou un curseur de page suivante est renvoyé.
 
-## Pourquoi paginer ? {.unnumbered}
+## Pourquoi paginer ?
 
 Une API limite souvent le nombre de résultats renvoyés par réponse. La
 pagination permet de récupérer progressivement un ensemble plus large.
@@ -88,7 +88,7 @@ Mécanismes fréquents :
 - décalage et limite (`offset`, `limit`) ;
 - curseur (`cursor`, `next`, `next_page_token`).
 
-## Exemple fonctionnel : API `data.gouv.fr` {.unnumbered}
+## Exemple fonctionnel : API `data.gouv.fr`
 
 L'API v1 de `data.gouv.fr` pagine ses listes (comme `/api/1/datasets/`)
 et fournit directement l'URL de la page suivante dans le champ
@@ -169,7 +169,7 @@ donnees_api[1:5,]
 6 6b1ecc48b6b59bfc34e42f12 Délibérations du Conseil municipal du 7 décembre 2026                                                     0
 ```
 
-## Pagination : points de vigilance {.unnumbered}
+## Pagination : points de vigilance
 
 - respecter la limite maximale de résultats par page ;
 - arrêter la boucle lorsqu'il n'y a plus de résultats ou que `next_page`
@@ -181,7 +181,7 @@ donnees_api[1:5,]
 - vérifier si les résultats peuvent changer pendant l'extraction ;
 - conserver les informations de pagination pour assurer la traçabilité.
 
-## Exercice – Extraire plusieurs pages {.unnumbered}
+## Exercice – Extraire plusieurs pages
 
 À partir d'une API disposant d'une pagination :
 
