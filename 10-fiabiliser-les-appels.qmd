@@ -86,3 +86,151 @@ Reprenez un script des chapitres précédents et ajoutez :
 4.  un contrôle du nombre de résultats ;
 
 5.  une trace de la date de collecte.
+
+## Exercice – Rendre un appel robuste (corrigé) (1/6)
+
+1. Ajouter un timeout
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 1. Délai d'attente (timeout)"}
+
+La fonction `req_timeout(20)` fixe un délai maximal de 20 secondes pour obtenir la réponse avant d'interrompre la requête.
+
+```{.r}
+
+reponse <- request("https://api-adresse.data.gouv.fr/search/") |>
+  req_url_query(q = "Dijon", limit = 10) |>
+  req_timeout(20) |>
+  req_perform()
+```
+:::
+
+## Exercice – Rendre un appel robuste (corrigé) (2/6)
+
+2. Ajouter une gestion explicite des erreurs
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 2. Gestion explicite des erreurs HTTP"}
+On peut personnaliser le message ou l'évaluation des erreurs HTTP via `req_error()` (par exemple avec `is_error`).
+
+En passant une valeur négative
+```{.r}
+reponse <- request("https://api-adresse.data.gouv.fr/search/") |>
+  req_url_query(q = "Dijon", limit = -1) |>
+  req_timeout(20) |>
+  req_error(
+    is_error = \(resp) resp_status(resp) >= 400,
+    body = \(resp) {
+      msg <- resp_body_json(resp)$message %||% resp_status_desc(resp)
+      paste("Erreur API adresse :", msg)
+    }
+  ) |>
+  req_perform()
+```
+:::
+
+## Exercice – Rendre un appel robuste (corrigé) (3/6)
+
+3. Ajouter des tentatives en cas d'erreur temporaire
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 3. Nouvelles tentatives (retry)"}
+On ajoute `req_retry()` en ciblant les erreurs transitoires (comme `429` trop de requêtes ou `503` service indisponible) avec un délai d'attente (`backoff`).
+
+```{.r}
+reponse <- request("https://api-adresse.data.gouv.fr/search/") |>
+  req_url_query(q = "Dijon", limit = 10) |>
+  req_timeout(20) |>
+  req_retry(
+    max_tries = 3,
+    is_transient = \(resp) resp_status(resp) %in% c(429, 500, 502, 503, 504),
+    backoff = \(attempt) 2 ^ attempt
+  ) |>
+  req_error(
+    is_error = \(resp) resp_status(resp) >= 400
+  ) |>
+  req_perform()
+```
+:::
+
+## Exercice – Rendre un appel robuste (corrigé) (4/6)
+
+4. Contrôler le nombre de résultats
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 4. Contrôle du nombre de résultats"}
+Après extraction, on vérifie le nombre de lignes obtenues (`nrow()`) et on émet un avertissement si aucun résultat n'est retourné.
+
+```{.r}
+donnees <- resp_body_json(reponse)
+nb_resultats <- length(donnees$features)
+
+if (nb_resultats == 0) {
+  warning("Aucun résultat retourné pour cette requête.")
+}
+
+nb_resultats
+```
+:::
+
+## Exercice – Rendre un appel robuste (corrigé) (5/6)
+
+5. Ajouter une trace de la date de collecte
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 5. Fonction complète avec trace de collecte"}
+
+```{.r}
+
+chercher_adresses_robuste <- function(q, limit = 10) {
+  date_collecte <- Sys.time()
+
+  reponse <- request("https://api-adresse.data.gouv.fr/search/") |>
+    req_url_query(
+      q = q,
+      limit = limit
+    ) |>
+    req_timeout(20) |>
+    req_retry(
+      max_tries = 3,
+      is_transient = \(resp) resp_status(resp) %in% c(429, 500, 502, 503, 504),
+      backoff = \(attempt) 2 ^ attempt
+    ) |>
+    req_error(
+      is_error = \(resp) resp_status(resp) >= 400
+    ) |>
+    req_perform()
+
+```
+
+## Exercice – Rendre un appel robuste (corrigé) (6/6)
+
+```{.r}
+  donnees <- resp_body_json(reponse)
+
+  if (length(donnees$features) == 0) {
+    warning("Aucun résultat retourné pour q = '", q, "'.")
+    return(tibble(
+      nom = character(),
+      commune = character(),
+      code_postal = character(),
+      longitude = numeric(),
+      latitude = numeric(),
+      date_collecte = as.POSIXct(character())
+    ))
+  }
+
+  val <- function(x) if (is.null(x)) NA else x
+
+  donnees$features |>
+    map(\(x) tibble(
+      nom = val(x$properties$label %||% x$properties$name),
+      commune = val(x$properties$city),
+      code_postal = val(x$properties$postcode),
+      longitude = val(x$geometry$coordinates[[1]]),
+      latitude = val(x$geometry$coordinates[[2]]),
+      date_collecte = date_collecte
+    )) |>
+    list_rbind()
+}
+
+res <- chercher_adresses_robuste(q = "Dijon", limit = 10)
+nrow(res)
+res
+```
+:::
