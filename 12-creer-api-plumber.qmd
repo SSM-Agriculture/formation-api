@@ -4,7 +4,7 @@ editor:
     wrap: 72
 ---
 
-# Créer une API avec plumber {.backgroundTitre}
+# Créer une API avec plumber2 {.backgroundTitre}
 
 ## Pourquoi créer une API ?
 
@@ -22,103 +22,253 @@ Exemples :
 
 -   centraliser un traitement commun.
 
-## Installer plumber
+
+## Installer plumber2
 
 ```{.r}
 #| eval: false
-install.packages("plumber")
+install.packages("plumber2")
 ```
 
-Documentation : [https://www.rplumber.io/](https://www.rplumber.io/).
+```{.r}
+#| eval: false
+library(plumber2)
+```
 
-## Premier endpoint
+::: {.callout-note}
+`plumber2` est le successeur de `plumber`. Le package étant récent, 
+pensez à consulter la documentation de la version installée en cas de 
+différence avec ces exemples.
+:::
 
-Créer un fichier `plumber.R` :
+## Deux façons de définir une API
+
+::: columns
+::: {.column width="50%"}
+**Avec des annotations** dans un fichier R (`plumber2.R`)
 
 ```{.r}
-#* Présentation de l'API
-#* @get /
+#| eval: false
+#* @get /bonjour
 function() {
-  list(
-    nom = "API SSM Agriculture",
-    version = "1.0",
-    statut = "OK"
-  )
+  "Bonjour !"
+}
+```
+:::
+
+::: {.column width="50%"}
+**Avec du code** (style « pipe »)
+
+```{.r}
+#| eval: false
+api() |>
+  api_get("/bonjour", function() {
+    "Bonjour !"
+  })
+```
+:::
+:::
+
+Dans la suite, nous utilisons les **annotations** : c'est la méthode la
+plus lisible pour débuter.
+
+## Une première API
+
+Créer un fichier `plumber2.R` :
+
+```{.r}
+#| eval: false
+#* Renvoie un message de bienvenue
+#* @get /bonjour
+function() {
+  "Bonjour depuis plumber2 !"
 }
 ```
 
-Démarrer le serveur :
+-   `#*` introduit une annotation plumber2 ;
+-   `@get /bonjour` associe la fonction à l'URL `/bonjour` ;
+-   la valeur retournée par la fonction devient la réponse.
+
+## Lancer l'API
 
 ```{.r}
 #| eval: false
-library(plumber)
+library(plumber2)
 
-pr("plumber.R") |>
-  pr_run(port = 8000)
+api("plumber2.R") |>
+  api_run()
 ```
 
-Ouvrir ensuite `http://localhost:8000/` dans un navigateur.
+Par défaut, l'API est accessible en local à l'adresse :
 
-## Ajouter un endpoint avec paramètre
+`http://127.0.0.1:8080/bonjour`
 
-Dans le même fichier :
+::: {.callout-tip}
+Votre session R reste « occupée » tant que l'API tourne. Pour continuer 
+à travailler, lancez l'API dans une **seconde session R** (ou un autre 
+terminal).
+:::
 
-```r
-#* Retourner un indicateur pour une année
-#* @param annee Année demandée
-#* @get /indicateur
-function(annee = 2025) {
+## Ajouter un paramètre dans l'URL
 
-  annee <- suppressWarnings(as.integer(annee))
+```{.r}
+#| eval: false
+#* Salue une personne
+#* @get /bonjour/<nom>
+#* @param nom:string Prénom de la personne
+function(nom) {
+  paste("Bonjour", nom, "!")
+}
+```
 
-  if (is.na(annee) || annee < 2000 || annee > 2100) {
-    stop("Le paramètre annee doit être une année valide.")
+Appel : `http://127.0.0.1:8080/bonjour/Damien`
+
+Le morceau `<nom>` de l'URL est transmis à l'argument `nom` de la
+fonction.
+
+## Utiliser les paramètres de requête
+
+```{.r}
+#| eval: false
+#* Calcule le carré d'un nombre
+#* @get /carre
+function(query) {
+  x <- as.numeric(query$x)
+  list(x = x, carre = x^2)
+}
+```
+
+Appel : `http://127.0.0.1:8080/carre?x=4`
+
+Réponse (JSON) :
+
+```{.json}
+{"x": 4, "carre": 16}
+```
+
+## Un exemple plus concret : un indicateur
+
+```{.r}
+#| eval: false
+#* Moyenne d'une variable du jeu de données mtcars
+#* @get /moyenne/<variable>
+function(variable) {
+  if (!variable %in% names(mtcars)) {
+    stop("Variable inconnue : ", variable)
   }
-
   list(
-    annee = annee,
-    indicateur = "Nombre d'exploitations",
-    valeur = 389000
+    variable = variable,
+    moyenne  = mean(mtcars[[variable]])
   )
 }
 ```
 
-Tester :
+Appel : `http://127.0.0.1:8080/moyenne/mpg`
 
--   `http://localhost:8000/indicateur`
+L'utilisateur obtient l'indicateur **sans jamais voir** le script ni les
+données.
 
--   `http://localhost:8000/indicateur?annee=2024`
+## Envoyer des données avec POST
 
-La valeur est fictive et sert uniquement à illustrer la structure d'une
-réponse.
+```{.r}
+#| eval: false
+#* Additionne deux nombres envoyés en JSON
+#* @post /somme
+function(body) {
+  list(somme = body$a + body$b)
+}
+```
 
-## Retourner plusieurs observations
+Corps de la requête :
 
-```r
-#* Retourner plusieurs indicateurs
-#* @get /indicateurs
+```{.json}
+{"a": 3, "b": 5}
+```
+
+Réponse :
+
+```{.json}
+{"somme": 8}
+```
+
+## Tester l'API depuis R
+
+Dans une **autre session R** (l'API doit tourner) :
+
+```{.r}
+#| eval: false
+library(httr2)
+
+# Requête GET
+request("http://127.0.0.1:8080/carre?x=4") |>
+  req_perform() |>
+  resp_body_json()
+
+# Requête POST
+request("http://127.0.0.1:8080/somme") |>
+  req_body_json(list(a = 3, b = 5)) |>
+  req_perform() |>
+  resp_body_json()
+```
+
+On peut aussi tester dans un navigateur (requêtes `GET`) ou avec `curl`.
+
+## Documentation automatique
+
+plumber2 génère une **documentation interactive** (OpenAPI) à partir de
+vos annotations.
+
+-   les commentaires placés après `#*` deviennent la description des
+    routes ;
+-   les `@param` décrivent les paramètres ;
+-   la documentation est consultable dans le navigateur, à l'adresse
+    `http://127.0.0.1:8080/__docs__/`.
+
+::: {.callout-tip}
+Une API bien documentée est une API que les autres utilisateurs
+peuvent réellement utiliser.
+:::
+
+## Choisir le format de la réponse
+
+```{.r}
+#| eval: false
+#* Renvoie un extrait de mtcars en JSON
+#* @get /donnees
+#* @serializer json
 function() {
-  data.frame(
-    annee = c(2023, 2024, 2025),
-    valeur = c(395000, 392000, 389000)
-  )
+  head(mtcars)
+}
+
+#* Renvoie un texte brut
+#* @get /texte
+#* @serializer text
+function() {
+  "Réponse en texte brut"
 }
 ```
 
-## Exercice – Première API métier
+## Bonnes pratiques
 
-Créer une API qui expose un indicateur agricole :
+-   **une route = une responsabilité** claire ;
+-   **valider les entrées** (type, valeurs attendues) avant de calculer ;
+-   **renvoyer des erreurs explicites** plutôt qu'un plantage silencieux ;
+-   **documenter** chaque route avec les annotations ;
+-   **ne pas exposer de données sensibles** dans les réponses ;
+-   **versionner** l'API (`/v1/...`) si elle est utilisée par d'autres.
 
-1.  créer un fichier `plumber.R` ;
+## Et ensuite : déployer l'API
 
-2.  ajouter un endpoint `/` ;
+Une API qui tourne sur votre poste n'est accessible que par vous.
+Pour la partager, il faut l'héberger sur un serveur :
 
-3.  ajouter un endpoint `/indicateur` ;
+-   un serveur de publication (ex. Posit Connect) ;
+-   un conteneur Docker ;
+-   une machine virtuelle dédiée.
 
-4.  accepter un paramètre `annee` ;
+Dans tous les cas, penser à :
 
-5.  vérifier la validité de ce paramètre ;
+-   gérer **l'authentification** si l'API n'est pas publique ;
+-   **figer les versions** des packages (`renv`) ;
+-   **surveiller** l'API (journaux, disponibilité).
 
-6.  retourner une réponse structurée ;
-
-7.  tester les endpoints depuis un navigateur.
