@@ -159,17 +159,13 @@ dans un traitement de production.
 
 {{< include 13-tester-documenter-api.qmd >}}
 
-{{< include 14-securite-deploiement.qmd >}}
-
 ## Chapitre 04 : Bonnes pratiques et synthèse
 
 -   Bonnes pratiques et reproductibilité
 
 -   Travaux pratiques – Synthèse
 
-{{< include 15-bonnes-pratiques.qmd >}}
-
-{{< include 16-exercices.qmd >}}
+{{< include 14-bonnes-pratiques.qmd >}}
 
 ## Chapitre 05 : Annexes : liens utiles
 
