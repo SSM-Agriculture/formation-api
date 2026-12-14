@@ -1,0 +1,312 @@
+---
+editor: 
+  markdown: 
+    wrap: 72
+---
+
+# Paramètres, filtres et pagination {.backgroundTitre .unnumbered}
+
+## Paramètres de requête {.unnumbered}
+
+Les paramètres de requête (`query`) permettent de filtrer, trier ou
+limiter les résultats renvoyés par une API.
+
+```{.r}
+library(httr2)
+library(purrr)
+library(tibble)
+
+chercher_adresses <- function(q, limit = 10) {
+  reponse <- request("https://api-adresse.data.gouv.fr/search/") |>
+    req_url_query(
+      q = q,
+      limit = limit
+    ) |>
+    req_perform()
+  
+  donnees <- resp_body_json(reponse)
+  
+  map_dfr(donnees$features, function(x) {
+    tibble(
+      nom = x$properties$label %||% x$properties$name %||% NA_character_,
+      commune = x$properties$city %||% NA_character_,
+      code_postal = x$properties$postcode %||% NA_character_,
+      longitude = x$geometry$coordinates[[1]] %||% NA_real_,
+      latitude = x$geometry$coordinates[[2]] %||% NA_real_
+    )
+  })
+}
+
+resultats <- chercher_adresses(q = "Dijon", limit = 10)
+resultats
+```
+
+```{.r}
+> resultats
+# A tibble: 10 × 5
+   nom              commune          code_postal longitude latitude
+   <chr>            <chr>            <chr>           <dbl>    <dbl>
+ 1 Dijon            Dijon            21000           5.03      47.3
+ 2 Dijon            Le Monteil       15240           2.51      45.3
+ 3 Dijon            Francescas       47600           0.403     44.1
+ 4 Dijon            Francescas       47600           0.402     44.1
+ 5 Rue de Dijon     Nice             06000           7.26      43.7
+ 6 Rue de Dijon     Bordeaux         33100          -0.553     44.8
+ 7 Rue Dijon        Amiens           80000           2.31      49.9
+ 8 Rue de Dijon     Tourcoing        59200           3.15      50.7
+ 9 Rue Joseph Dijon Paris            75018           2.35      48.9
+10 Rue de Dijon     Aulnay-sous-Bois 93600           2.48      48.9
+```
+
+Consultez toujours la documentation pour connaître les noms, types et
+valeurs acceptés.
+
+## Comment savoir si une API est paginée ? {.unnumbered}
+
+Plusieurs indices permettent de détecter une pagination avant d'écrire
+une boucle d'extraction :
+
+- **La documentation ou le schéma OpenAPI** : présence de paramètres
+  comme `page`, `per_page` / `page_size`, `limit`, `offset` ou `cursor`.
+- **La structure de la réponse JSON** : champs indiquant la suite ou le
+  volume total, par exemple `next_page`, `next`, `has_more`, `total` ou
+  `total_pages`.
+- **Les en-têtes HTTP** : présence d'un en-tête `Link` (avec `rel="next"`)
+  ou d'en-têtes de comptage (`X-Total-Count`, `X-Page`, etc.).
+- **Un test avec une petite taille de page** : demander par exemple
+  `page_size = 2` ou `limit = 2` sur une collection large et vérifier si
+  une URL ou un curseur de page suivante est renvoyé.
+
+## Pourquoi paginer ? {.unnumbered}
+
+Une API limite souvent le nombre de résultats renvoyés par réponse. La
+pagination permet de récupérer progressivement un ensemble plus large.
+
+Mécanismes fréquents :
+
+- numéro de page (`page`, `page_size` / `per_page`) ;
+- décalage et limite (`offset`, `limit`) ;
+- curseur (`cursor`, `next`, `next_page_token`).
+
+## Exemple fonctionnel : API `data.gouv.fr` {.unnumbered}
+
+L'API v1 de `data.gouv.fr` pagine ses listes (comme `/api/1/datasets/`)
+et fournit directement l'URL de la page suivante dans le champ
+`next_page` (ou `NULL` à la dernière page).
+
+```{.r}
+library(httr2)
+library(purrr)
+library(tibble)
+
+recuperer_page_datasets <- function(url = "https://www.data.gouv.fr/api/1/datasets/",
+                                    page = 1,
+                                    page_size = 20) {
+  req <- request(url)
+
+  # On n'ajoute les paramètres query que lors du premier appel ;
+  # next_page contient déjà ses propres paramètres.
+  if (is.null(url) || identical(url, "[https://www.data.gouv.fr/api/1/datasets/](https://www.data.gouv.fr/api/1/datasets/)")) {
+    req <- req |>
+      req_url_query(
+        page = page,
+        page_size = page_size
+      )
+  }
+
+  req |>
+    req_perform() |>
+    resp_body_json()
+}
+```
+
+```{.r}
+# 1. Récupérer une seule page (page 1, 10 résultats)
+page_1 <- recuperer_page_datasets(page = 1, page_size = 10)
+page_1$next_page
+
+# 2. Récupérer les pages 1 à 3 en passant directement l'URL
+urls <- c(
+  "https://www.data.gouv.fr/api/1/datasets/?page=1&page_size=10",
+  "https://www.data.gouv.fr/api/1/datasets/?page=2&page_size=10",
+  "https://www.data.gouv.fr/api/1/datasets/?page=3&page_size=10"
+)
+
+pages <- map(urls, recuperer_page_datasets)
+```
+
+```{.r}
+# 1. Extraire tous les éléments de `data` dans une seule liste
+elements <- pages |>
+  map("data") |>
+  list_flatten()
+
+# 2. Transformer chaque élément en ligne et les assembler
+val <- function(x) {
+  if (is.null(x)) NA else x
+}
+
+donnees_api <- elements |>
+  map(\(x) tibble(
+    id = val(x$id),
+    title = val(x$title),
+    views = val(x$metrics$views)
+  )) |>
+  bind_rows()
+```
+
+```{.r}
+donnees_api[1:5,]
+
+# A tibble: 6 × 3
+  id                       title                                                                                                 views
+  <chr>                    <chr>                                                                                                 <int>
+1 6b1fa7e8c15317854f44643b Données essentielles des marchés publics - Région Auvergne Rhône-Alpes                                    0
+2 6b1fa71c6a89f07f456a3a62 IRVE statique (TotalEnergies Marketing France)                                                            0
+3 6b1f98eafe82762f2073e74a Données essentielles des marchés publics - Région Auvergne Rhône-Alpes                                    0
+4 6b1f7b66cfe1c888066bf9a9 Arbres, les emprises  (LIDAR HD 2024)                                                                     0
+5 6b1f71d9f73806b14636a38a Réseau interdépartemental de circulation des transports exceptionnels dans le département de la Meuse     0
+6 6b1ecc48b6b59bfc34e42f12 Délibérations du Conseil municipal du 7 décembre 2026                                                     0
+```
+
+## Pagination : points de vigilance {.unnumbered}
+
+- respecter la limite maximale de résultats par page ;
+- arrêter la boucle lorsqu'il n'y a plus de résultats ou que `next_page`
+  vaut `NULL` ;
+- éviter les appels inutiles (tester d'abord sur un petit nombre de
+  pages) ;
+- tenir compte des quotas et des temps d'attente (`Sys.sleep()` ou
+  `req_throttle()`) ;
+- vérifier si les résultats peuvent changer pendant l'extraction ;
+- conserver les informations de pagination pour assurer la traçabilité.
+
+## Exercice – Extraire plusieurs pages {.unnumbered}
+
+À partir d'une API disposant d'une pagination :
+
+1. identifier le mécanisme utilisé ;
+2. récupérer une première page ;
+3. écrire une fonction qui récupère une page ;
+4. déterminer la condition d'arrêt ;
+5. assembler les pages ;
+
+
+## Exercice – Extraire plusieurs pages (corrigé) (1/5)
+
+1. Identifier le mécanisme utilisé
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 1. Identification du mécanisme de pagination"}
+L'endpoint `https://georisques.gouv.fr/api/v1/gaspar/catnat` utilise une pagination par **numéro de page et taille de page** via les paramètres `page` et `page_size` (la réponse JSON contient également `total` et `next` / `previous` selon les endpoints).
+
+```{.r}
+library(httr2)
+
+# Inspection d'une première réponse pour vérifier la structure de pagination
+resp <- request("https://georisques.gouv.fr/api/v1/gaspar/catnat") |>
+  req_url_query(
+    code_insee = "31555",
+    page = 1,
+    page_size = 5
+  ) |>
+  req_perform()
+
+corps <- resp_body_json(resp)
+names(corps)
+```
+:::
+
+## Exercice – Extraire plusieurs pages (corrigé) (2/5)
+
+2. Récupérer une première page
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 2. Récupération de la première page"}
+
+```{.r}
+
+page_1 <- request("https://georisques.gouv.fr/api/v1/gaspar/catnat") |>
+  req_url_query(
+    code_insee = "31555",
+    page = 1,
+    page_size = 10
+  ) |>
+  req_perform() |>
+  resp_body_json(simplifyVector = TRUE)
+
+catnat_page_1 <- as_tibble(page_1$data)
+nrow(catnat_page_1)
+```
+:::
+
+## Exercice – Extraire plusieurs pages (corrigé) (3/5)
+
+3. Écrire une fonction qui récupère une page
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 3. Fonction de récupération d'une page"}
+
+```{.r}
+
+recuperer_page_catnat <- function(code_insee, page = 1, page_size = 10) {
+  corps <- request("https://georisques.gouv.fr/api/v1/gaspar/catnat") |>
+    req_url_query(
+      code_insee = code_insee,
+      page = page,
+      page_size = page_size
+    ) |>
+    req_perform() |>
+    resp_body_json(simplifyVector = TRUE)
+
+  as_tibble(corps$data)
+}
+
+# Test sur la page 2
+recuperer_page_catnat(code_insee = "31555", page = 2, page_size = 10)
+```
+:::
+
+## Exercice – Extraire plusieurs pages (corrigé) (4/5)
+
+4. Déterminer la condition d'arrêt
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 4. Condition d'arrêt de la pagination"}
+On s'arrête dès que la page renvoyée est **vide** (`nrow(donnees_page) == 0`) ou **incomplète** (`nrow(donnees_page) < page_size`), ce qui indique qu'il n'y a plus d'enregistrements suivants.
+
+```{.r}
+pages <- list()
+page_courante <- 1
+taille_page <- 10
+
+repeat {
+  donnees_page <- recuperer_page_catnat(
+    code_insee = "31555",
+    page = page_courante,
+    page_size = taille_page
+  )
+
+  if (nrow(donnees_page) == 0) {
+    break
+  }
+
+  pages[[page_courante]] <- donnees_page
+
+  if (nrow(donnees_page) < taille_page) {
+    break
+  }
+
+  page_courante <- page_courante + 1
+  Sys.sleep(0.2)
+}
+```
+:::
+
+## Exercice – Extraire plusieurs pages (corrigé) (5/5)
+
+5. Assembler les pages
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 5. Assemblage des pages"}
+
+```{.r}
+catnat_complet <- bind_rows(pages, .id = "page_source")
+glimpse(catnat_complet)
+```
+:::
