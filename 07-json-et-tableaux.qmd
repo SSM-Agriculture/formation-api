@@ -1,0 +1,62 @@
+---
+editor: 
+  markdown: 
+    wrap: 72
+---
+
+# Transformer une réponse JSON en données R {.backgroundTitre .unnumbered}
+
+## Comprendre la structure reçue {.unnumbered}
+
+Les réponses JSON peuvent contenir des objets imbriqués et des tableaux.
+Il est important d'inspecter leur structure avant de les transformer.
+
+Le code ci-dessous s'appuie sur la réponse `donnees` obtenue au chapitre
+précédent avec l'API Adresse.
+
+```{.r}
+#| error: true
+str(donnees, max.level = 3)
+```
+
+## Extraire des propriétés avec purrr {.unnumbered}
+
+Dans l'exemple de l'API Adresse, les résultats sont dans `features`.
+Chaque élément contient des propriétés et une géométrie.
+
+```{.r}
+#| error: true
+library(purrr)
+library(dplyr)
+library(tibble)
+
+resultats <- map_dfr(
+  donnees$features,
+  function(x) {
+    tibble(
+      nom = x$properties$name,
+      commune = x$properties$city,
+      code_postal = x$properties$postcode,
+      longitude = x$geometry$coordinates[[1]],
+      latitude = x$geometry$coordinates[[2]]
+    )
+  }
+)
+```
+
+```{.r}
+> resultats
+# A tibble: 5 × 5
+  nom                 commune            code_postal longitude latitude
+  <chr>               <chr>              <chr>           <dbl>    <dbl>
+1 2 Route de Narbonne Joué-lès-Tours     37300           0.648     47.3
+2 2 Route de Narbonne Trèbes             11800           2.44      43.2
+3 2 Route de Narbonne Auzeville-Tolosane 31320           1.48      43.5
+4 2 Route de Narbonne Bizanet            11200           2.87      43.2
+5 2 Route de Narbonne Barbaira           11800           2.51      43.2
+```
+
+Selon la structure exacte renvoyée par l'API, certains champs peuvent
+être absents. Il faut donc contrôler les noms et types des champs avant
+de généraliser le code.
+
