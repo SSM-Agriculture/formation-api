@@ -16,9 +16,9 @@ editor:
 
 <https://jsonlite.tidyverse.org/>
 
--   plumber :
+-   plumber2 :
 
-<https://www.rplumber.io/>
+<https://plumber2.posit.co/>
 
 -   purrr :
 
@@ -60,9 +60,13 @@ editor:
 
 <https://www.data.gouv.fr/>
 
--   API Adresse :
+-   API Géoplateforme – Géocodage (ex-API Adresse) :
 
-<https://adresse.data.gouv.fr/api-doc/adresse>
+<https://geoservices.ign.fr/documentation/services/services-geoplateforme/geocodage>
+
+-   API Géo :
+
+<https://geo.api.gouv.fr/>
 
 -   Agence BIO – API Professionnels du BIO :
 

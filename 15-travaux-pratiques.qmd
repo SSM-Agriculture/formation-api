@@ -1,0 +1,121 @@
+---
+editor: 
+  markdown: 
+    wrap: 72
+---
+
+# Travail pratique de synthèse {.backgroundTitre}
+
+## TP – Collecter les communes de plusieurs départements
+
+**Objectif** : écrire un traitement relançable et traçable qui collecte
+les communes de plusieurs départements via l'[API Géo](https://geo.api.gouv.fr/docs/communes).
+
+1.  écrire `appeler_geo_communes(departement)` : requête sur
+    `/departements/{code}/communes` avec `fields=nom,code,population`,
+    timeout, nouvelles tentatives, et ajout des colonnes `departement`
+    et `date_collecte` ;
+
+2.  écrire `collecter_communes(departements, dossier)` qui assemble les
+    résultats, vérifie qu'il y a au moins une ligne et aucun doublon sur
+    `code` ;
+
+3.  écrire dans `dossier` un CSV des communes et un fichier
+    `trace_collecte.json` (source, départements, date, nombre de lignes,
+    version de R) ;
+
+4.  tester le traitement pour les départements `"21"`, `"31"` et `"35"` ;
+
+5.  écrire un test `{testthat}` de `appeler_geo_communes()` **sans appel
+    réseau** grâce aux réponses simulées de `{httr2}`.
+
+## TP – Corrigé (1/4) : la requête
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 1. Appel d'un département"}
+```{.r}
+library(httr2)
+library(dplyr)
+library(purrr)
+library(tibble)
+
+appeler_geo_communes <- function(departement) {
+  request("https://geo.api.gouv.fr/departements") |>
+    req_url_path_append(departement, "communes") |>
+    req_url_query(fields = "nom,code,population") |>
+    req_timeout(20) |>
+    req_retry(max_tries = 3) |>
+    req_perform() |>
+    resp_body_json(simplifyVector = TRUE) |>
+    as_tibble() |>
+    mutate(departement = departement, date_collecte = Sys.time())
+}
+```
+:::
+
+## TP – Corrigé (2/4) : assemblage, contrôles et trace
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 2 et 3. Collecte, contrôles, export"}
+```{.r}
+collecter_communes <- function(departements, dossier = "sortie") {
+  communes <- map(departements, appeler_geo_communes) |>
+    list_rbind()
+
+  stopifnot(
+    "Aucune commune collectée" = nrow(communes) > 0,
+    "Doublons sur le code commune" = !anyDuplicated(communes$code)
+  )
+
+  dir.create(dossier, showWarnings = FALSE, recursive = TRUE)
+  write.csv2(communes, file.path(dossier, "communes.csv"),
+             row.names = FALSE, fileEncoding = "UTF-8")
+
+  trace <- list(
+    source = "https://geo.api.gouv.fr/departements/{code}/communes",
+    departements = departements,
+    date_collecte = format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
+    nb_lignes = nrow(communes),
+    version_r = R.version.string
+  )
+  jsonlite::write_json(trace, file.path(dossier, "trace_collecte.json"),
+                       auto_unbox = TRUE, pretty = TRUE)
+
+  invisible(communes)
+}
+```
+:::
+
+## TP – Corrigé (3/4) : exécution
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 4. Lancer la collecte"}
+```{.r}
+communes <- collecter_communes(c("21", "31", "35"))
+
+count(communes, departement)
+```
+:::
+
+## TP – Corrigé (4/4) : test sans réseau
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 5. Test avec réponse simulée"}
+```{.r}
+library(testthat)
+
+test_that("appeler_geo_communes renvoie un tibble complet", {
+  httr2::local_mocked_responses(function(req) {
+    httr2::response_json(
+      body = list(list(nom = "Dijon", code = "21231", population = 159000L))
+    )
+  })
+
+  res <- appeler_geo_communes("21")
+
+  expect_s3_class(res, "tbl_df")
+  expect_equal(res$nom, "Dijon")
+  expect_equal(res$departement, "21")
+  expect_true(all(c("population", "date_collecte") %in% names(res)))
+})
+```
+
+Simuler la réponse rend le test rapide, déterministe et indépendant de
+la disponibilité de l'API.
+:::

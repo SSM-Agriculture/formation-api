@@ -4,7 +4,7 @@ editor:
     wrap: 72
 ---
 
-# Tester et documenter une API plumber {.backgroundTitre}
+# Tester et documenter une API plumber2 {.backgroundTitre}
 
 ## Documentation automatique
 
@@ -13,7 +13,7 @@ consultable avec Swagger UI.
 
 Après le démarrage de l'API, ouvrir généralement :
 
-`http://localhost:8000/__docs__/`
+`http://127.0.0.1:8080/__docs__/`
 
 Cette interface permet de consulter les routes documentées et de les
 essayer.
@@ -44,7 +44,7 @@ Une API locale peut être interrogée comme toute API HTTP :
 
 ```{.r}
 #| eval: false
-reponse <- request("http://127.0.0.1:8000/indicateur") |>
+reponse <- request("http://127.0.0.1:8080/indicateur") |>
   req_url_query(annee = 2025) |>
   req_perform()
 
@@ -52,6 +52,51 @@ resp_status(reponse)
 resp_body_json(reponse)
 ```
 
-Ce code suppose que le serveur plumber est déjà démarré dans une autre
+Ce code suppose que le serveur plumber2 est déjà démarré dans une autre
 session.
 
+## Exercice – Valider les entrées d'une route
+
+Reprendre la route `/moyenne/<variable>` du chapitre précédent :
+
+1.  faire en sorte qu'une variable inconnue renvoie un statut **400**
+    (erreur du client) avec un message JSON, au lieu d'une erreur 500 ;
+
+2.  tester la route depuis R avec `{httr2}` pour une variable valide
+    (`mpg`) et une variable invalide (`xyz`) sans que R ne lève
+    d'erreur.
+
+## Exercice – Valider les entrées d'une route (corrigé)
+
+::: {.callout-note collapse="true" title="Afficher la réponse"}
+```{.r}
+#* Moyenne d'une variable de mtcars
+#* @get /moyenne/<variable>
+#* @param variable:string Nom de la variable
+function(variable, response) {
+  if (!variable %in% names(mtcars)) {
+    response$status <- 400L
+    return(list(erreur = paste("Variable inconnue :", variable)))
+  }
+  list(variable = variable, moyenne = mean(mtcars[[variable]]))
+}
+```
+
+```{.r}
+library(httr2)
+
+tester <- function(variable) {
+  request("http://127.0.0.1:8080/moyenne") |>
+    req_url_path_append(variable) |>
+    req_error(is_error = \(resp) FALSE) |>   # on inspecte nous-mêmes le statut
+    req_perform()
+}
+
+resp_status(tester("mpg"))   # 200
+resp_status(tester("xyz"))   # 400
+resp_body_json(tester("xyz"))
+```
+
+Un statut 4xx signale une erreur du client, un 5xx une erreur du
+serveur : valider les entrées permet de distinguer les deux.
+:::

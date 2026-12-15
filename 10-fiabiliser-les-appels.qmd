@@ -12,7 +12,6 @@ editor:
 possible de personnaliser le traitement des erreurs.
 
 ```{.r}
-#| error: true
 library(httr2)
 
 reponse <- request("https://api.agify.io") |>
@@ -28,7 +27,6 @@ resp_status(reponse)
 Un service peut être lent ou temporairement indisponible.
 
 ```{.r}
-#| error: true
 reponse <- request("https://api.agify.io") |>
   req_url_query(name = "jean") |>
   req_timeout(30) |>
@@ -97,7 +95,7 @@ La fonction `req_timeout(20)` fixe un délai maximal de 20 secondes pour obtenir
 
 ```{.r}
 
-reponse <- request("https://api-adresse.data.gouv.fr/search/") |>
+reponse <- request("https://data.geopf.fr/geocodage/search/") |>
   req_url_query(q = "Dijon", limit = 10) |>
   req_timeout(20) |>
   req_perform()
@@ -111,9 +109,11 @@ reponse <- request("https://api-adresse.data.gouv.fr/search/") |>
 ::: {.callout-note collapse="true" title="Afficher la réponse — 2. Gestion explicite des erreurs HTTP"}
 On peut personnaliser le message ou l'évaluation des erreurs HTTP via `req_error()` (par exemple avec `is_error`).
 
-En passant une valeur négative
+En passant une valeur invalide (`limit = -1`), l'API renvoie une erreur
+HTTP 4xx que l'on peut intercepter (le message exact dépend de l'API) :
+
 ```{.r}
-reponse <- request("https://api-adresse.data.gouv.fr/search/") |>
+reponse <- request("https://data.geopf.fr/geocodage/search/") |>
   req_url_query(q = "Dijon", limit = -1) |>
   req_timeout(20) |>
   req_error(
@@ -135,7 +135,7 @@ reponse <- request("https://api-adresse.data.gouv.fr/search/") |>
 On ajoute `req_retry()` en ciblant les erreurs transitoires (comme `429` trop de requêtes ou `503` service indisponible) avec un délai d'attente (`backoff`).
 
 ```{.r}
-reponse <- request("https://api-adresse.data.gouv.fr/search/") |>
+reponse <- request("https://data.geopf.fr/geocodage/search/") |>
   req_url_query(q = "Dijon", limit = 10) |>
   req_timeout(20) |>
   req_retry(
@@ -171,46 +171,47 @@ nb_resultats
 
 ## Exercice – Rendre un appel robuste (corrigé) (5/6)
 
-5. Ajouter une trace de la date de collecte
+5. Ajouter une trace de la date de collecte (1/2 : la requête)
 
-::: {.callout-note collapse="true" title="Afficher la réponse — 5. Fonction complète avec trace de collecte"}
+::: {.callout-note collapse="true" title="Afficher la réponse — 5a. Fonction d'appel robuste"}
 
 ```{.r}
+library(httr2)
 
-chercher_adresses_robuste <- function(q, limit = 10) {
-  date_collecte <- Sys.time()
-
-  reponse <- request("https://api-adresse.data.gouv.fr/search/") |>
-    req_url_query(
-      q = q,
-      limit = limit
-    ) |>
+appeler_api_adresse <- function(q, limit = 10) {
+  request("https://data.geopf.fr/geocodage/search/") |>
+    req_url_query(q = q, limit = limit) |>
     req_timeout(20) |>
     req_retry(
       max_tries = 3,
       is_transient = \(resp) resp_status(resp) %in% c(429, 500, 502, 503, 504),
       backoff = \(attempt) 2 ^ attempt
     ) |>
-    req_error(
-      is_error = \(resp) resp_status(resp) >= 400
-    ) |>
+    req_error(is_error = \(resp) resp_status(resp) >= 400) |>
     req_perform()
-
+}
 ```
+:::
 
 ## Exercice – Rendre un appel robuste (corrigé) (6/6)
 
+5. Ajouter une trace de la date de collecte (2/2 : le tableau)
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 5b. Fonction complète avec trace de collecte"}
+
 ```{.r}
-  donnees <- resp_body_json(reponse)
+library(purrr)
+library(tibble)
+
+chercher_adresses_robuste <- function(q, limit = 10) {
+  date_collecte <- Sys.time()
+  donnees <- appeler_api_adresse(q, limit) |> resp_body_json()
 
   if (length(donnees$features) == 0) {
     warning("Aucun résultat retourné pour q = '", q, "'.")
     return(tibble(
-      nom = character(),
-      commune = character(),
-      code_postal = character(),
-      longitude = numeric(),
-      latitude = numeric(),
+      nom = character(), commune = character(), code_postal = character(),
+      longitude = numeric(), latitude = numeric(),
       date_collecte = as.POSIXct(character())
     ))
   }
@@ -231,6 +232,43 @@ chercher_adresses_robuste <- function(q, limit = 10) {
 
 res <- chercher_adresses_robuste(q = "Dijon", limit = 10)
 nrow(res)
-res
 ```
+:::
+
+## Exercice – Observer les nouvelles tentatives
+
+Le service de test `httpbin.org` permet de simuler un statut HTTP :
+`https://httpbin.org/status/503` renvoie toujours une erreur 503.
+
+1.  écrire une requête vers cette URL avec `req_retry(max_tries = 3)` et
+    un `backoff` d'une seconde ;
+
+2.  mesurer sa durée avec `system.time()` et l'expliquer ;
+
+3.  intercepter l'erreur avec `tryCatch()` et en extraire le code HTTP.
+
+## Exercice – Observer les nouvelles tentatives (corrigé)
+
+::: {.callout-note collapse="true" title="Afficher la réponse"}
+```{.r}
+library(httr2)
+
+requete <- request("https://httpbin.org/status/503") |>
+  req_retry(max_tries = 3, backoff = \(attempt) 1)
+
+system.time(
+  statut <- tryCatch(
+    req_perform(requete),
+    httr2_http = \(cnd) resp_status(cnd$resp)
+  )
+)
+
+statut   # 503
+```
+
+`{httr2}` considère 429 et 503 comme transitoires par défaut : la
+requête est tentée 3 fois avec 1 s d'attente entre chaque tentative
+(durée totale d'environ 2 s), puis l'erreur est levée. La classe
+`httr2_http` permet d'intercepter toute erreur HTTP ; `httr2_http_503`
+cible uniquement ce statut.
 :::

@@ -67,8 +67,8 @@ pour vérifier :
 -   [`eurostat`](https://cran.r-project.org/package=eurostat) : données
     Eurostat ;
 
--   [`riods`](https://cran.r-project.org/package=riods) : accès aux
-    données OCDE ;
+-   [`OECD`](https://cran.r-project.org/package=OECD) : accès aux
+    données de l'OCDE ;
 
 Les packages disponibles et leurs fonctions évoluent : vérifier leur
 état de maintenance avant un usage durable.
@@ -99,7 +99,7 @@ Sur une même source :
 ```{.r}
 
 chercher_adresses <- function(q, limit = 10) {
-  reponse <- request("https://api-adresse.data.gouv.fr/search/") |>
+  reponse <- request("https://data.geopf.fr/geocodage/search/") |>
     req_url_query(
       q = q,
       limit = limit
@@ -129,7 +129,7 @@ res_httr2
 2. Rechercher un package R qui encapsule cette API
 
 ::: {.callout-note collapse="true" title="Afficher la réponse — 2. Package R encapsulant l'API"}
-Le package R dédié au géocodage d'adresses en France est **`{banR}`** (sur CRAN).
+Le package R dédié au géocodage d'adresses en France est **`{banR}`** (sur CRAN). Vérifiez qu'il utilise bien le nouveau point d'accès de la Géoplateforme (version installée, NEWS du package).
 
 ```{.r}
 # Installation si nécessaire :
@@ -137,7 +137,10 @@ Le package R dédié au géocodage d'adresses en France est **`{banR}`** (sur CR
 
 library(banR)
 
-res_pkg <- geocode(query = "78 rue de Varenne Paris")
+res_pkg <- geocode_tbl(
+  tbl = tibble::tibble(adresse = "78 rue de Varenne Paris"),
+  adresse = adresse
+)
 ```
 :::
 
@@ -146,12 +149,12 @@ res_pkg <- geocode(query = "78 rue de Varenne Paris")
 3. Comparer les paramètres nécessaires
 
 ::: {.callout-note collapse="true" title="Afficher la réponse — 3. Comparaison des paramètres"}
-| Critère | Fonction `{httr2}` (`chercher_adresses()`) | Package `{banR}` (`geocode()`) |
+| Critère | Fonction `{httr2}` (`chercher_adresses()`) | Package `{banR}` (`geocode_tbl()`) |
 | :--- | :--- | :--- |
-| **URL de l'endpoint** | Écrite explicitement dans `request()` | Encapsulée dans `banR::geocode()` |
-| **Noms des paramètres** | `q` et `limit` (noms de l'API) | Uniquement query (chaîne d'adresse) |
+| **URL de l'endpoint** | Écrite explicitement dans `request()` | Encapsulée dans `banR::geocode_tbl()` |
+| **Noms des paramètres** | `q` et `limit` (noms de l'API) | Une colonne d'adresses d'un tableau |
 | **Encodage de la requête** | Géré par `req_url_query()` | Géré automatiquement par la fonction |
-| **Entrée tabulaire** | À boucler avec `map()` / `map_dfr()` | Prise en charge native via `geocode_tbl()` |
+| **Entrée tabulaire** | À boucler avec `map()` / `map_dfr()` | Prise en charge native (c'est le cas d'usage de `geocode_tbl()`) |
 :::
 
 ## Exercice – Comparer deux approches (corrigé) (4/6)
@@ -160,7 +163,7 @@ res_pkg <- geocode(query = "78 rue de Varenne Paris")
 
 ::: {.callout-note collapse="true" title="Afficher la réponse — 4. Comparaison des données retournées"}
 - **Avec `chercher_adresses()` (`{httr2}`)** : on ne garde que les 5 colonnes choisies (`nom`, `commune`, `code_postal`, `longitude`, `latitude`) avec un typage explicite (`NA_character_`, `NA_real_`).
-- **Avec `banR::geocode()`** : renvoie directement un `tibble` avec l'ensemble des champs renvoyés par l'API (`label`, `score`, `housenumber`, `street`, `postcode`, `citycode`, `city`, `longitude`, `latitude`, etc.) déjà mis en forme.
+- **Avec `banR::geocode_tbl()`** : renvoie directement un `tibble` avec l'ensemble des champs renvoyés par l'API (`label`, `score`, `housenumber`, `street`, `postcode`, `citycode`, `city`, `longitude`, `latitude`, etc.) déjà mis en forme.
 
 ```{.r}
 names(res_httr2)
@@ -175,7 +178,7 @@ names(res_pkg)
 ::: {.callout-note collapse="true" title="Afficher la réponse — 5. Ce que le package simplifie"}
 - Pas besoin d'écrire `request()`, `req_url_query()`, `req_perform()` ni `resp_body_json()`.
 - Pas besoin de parcourir manuellement `donnees$features` ni de gérer chaque champ manquant avec `%||%`.
-- Fournit des fonctions prêtes à l'emploi pour le géocodage inverse (`reverse_geocode()`) et le traitement en masse (`geocode_tbl()`).
+- Fournit des fonctions prêtes à l'emploi pour le traitement en masse (`geocode_tbl()`) et le géocodage inverse (`reverse_geocode_tbl()`).
 - Offre la documentation standard R (`?geocode`) et des types de colonnes prêts pour `{dplyr}`.
 :::
 

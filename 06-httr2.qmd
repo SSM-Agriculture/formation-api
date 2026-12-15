@@ -67,15 +67,16 @@ donnees
 
 ## Exercice – API BAN
 
-L'API Adresse (Base Adresse Nationale) permet de rechercher des
-adresses.
+L'API de géocodage (Base Adresse Nationale) permet de rechercher des
+adresses. Elle est désormais opérée par l'IGN via la Géoplateforme et
+remplace l'ancienne API Adresse (`api-adresse.data.gouv.fr`).
 
 Documentation :
-[https://adresse.data.gouv.fr/api-doc/adresse](https://adresse.data.gouv.fr/api-doc/adresse).
+[https://geoservices.ign.fr/documentation/services/services-geoplateforme/geocodage](https://geoservices.ign.fr/documentation/services/services-geoplateforme/geocodage).
 
 ```{r}
 #| error: true
-reponse <- request("https://api-adresse.data.gouv.fr/search/") |>
+reponse <- request("https://data.geopf.fr/geocodage/search/") |>
   req_url_query(
     q = "2 Route de Narbonne",
     limit = 5
@@ -154,9 +155,11 @@ donnees$features[[1]]$geometry$coordinates
 ```
 
 Conformément à la norme GeoJSON, l'ordre est **longitude puis latitude** (WGS 84). Les propriétés `x` et `y` de `properties` contiennent quant à elles les coordonnées projetées (Lambert 93).
+:::
 
 ## Questions Exercice – API BAN (corrigé) (4/5)
 
+::: {.callout-note collapse="true" title="Afficher la réponse — 3 (suite). Coordonnées de tous les résultats"}
 Pour récupérer les coordonnées de tous les résultats :
 
 ```{r}
@@ -180,7 +183,7 @@ Il suffit de changer la valeur du paramètre `limit` dans `req_url_query()` :
 
 ```{r}
 #| error: true
-reponse <- request("https://api-adresse.data.gouv.fr/search/") |>
+reponse <- request("https://data.geopf.fr/geocodage/search/") |>
   req_url_query(
     q = "2 Route de Narbonne",
     limit = 10

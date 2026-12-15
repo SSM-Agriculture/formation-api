@@ -15,7 +15,6 @@ Le code ci-dessous s'appuie sur la réponse `donnees` obtenue au chapitre
 précédent avec l'API Adresse.
 
 ```{.r}
-#| error: true
 str(donnees, max.level = 3)
 ```
 
@@ -25,7 +24,6 @@ Dans l'exemple de l'API Adresse, les résultats sont dans `features`.
 Chaque élément contient des propriétés et une géométrie.
 
 ```{.r}
-#| error: true
 library(purrr)
 library(dplyr)
 library(tibble)
@@ -60,3 +58,61 @@ Selon la structure exacte renvoyée par l'API, certains champs peuvent
 être absents. Il faut donc contrôler les noms et types des champs avant
 de généraliser le code.
 
+## Exercice – Communes d'un département
+
+L'[API Géo](https://geo.api.gouv.fr/docs/communes) est ouverte, sans
+authentification. L'endpoint
+`GET https://geo.api.gouv.fr/departements/{code}/communes` liste les
+communes d'un département.
+
+1.  interroger l'API pour la Côte-d'Or (`21`) en demandant uniquement les
+    champs `nom`, `code` et `population` (paramètre `fields`) ;
+
+2.  convertir la réponse en tibble avec `simplifyVector = TRUE` ;
+
+3.  afficher les 5 communes les plus peuplées ;
+
+4.  obtenir le même tibble **sans** `simplifyVector`, avec `{purrr}`.
+
+## Exercice – Communes d'un département (corrigé) (1/2)
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 1 à 3. Requête, tibble et top 5"}
+```{.r}
+library(httr2)
+library(dplyr)
+
+communes <- request("https://geo.api.gouv.fr/departements/21/communes") |>
+  req_url_query(fields = "nom,code,population") |>
+  req_perform() |>
+  resp_body_json(simplifyVector = TRUE) |>
+  as_tibble()
+
+communes |>
+  slice_max(population, n = 5)
+```
+
+`simplifyVector = TRUE` transforme directement un tableau d'objets JSON
+de même structure en `data.frame`.
+:::
+
+## Exercice – Communes d'un département (corrigé) (2/2)
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 4. Même résultat avec purrr"}
+```{.r}
+library(purrr)
+
+communes_purrr <- request("https://geo.api.gouv.fr/departements/21/communes") |>
+  req_url_query(fields = "nom,code,population") |>
+  req_perform() |>
+  resp_body_json() |>
+  map(\(x) tibble(
+    nom = x$nom,
+    code = x$code,
+    population = x$population %||% NA_integer_
+  )) |>
+  list_rbind()
+```
+
+L'approche `{purrr}` est plus verbeuse mais permet de contrôler le type
+de chaque colonne et de gérer les champs absents (ici `population`).
+:::

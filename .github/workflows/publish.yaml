@@ -7,10 +7,14 @@ on:
       - main
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
-  pull-requests: write
+
+# Un seul déploiement à la fois ; le plus récent remplace les précédents
+concurrency:
+  group: pages
+  cancel-in-progress: true
 
 jobs:
   deploy:
@@ -18,21 +22,45 @@ jobs:
     name: Deploiement et creation pdf
     environment:
       name: github-pages
-    env:
-      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - uses: quarto-dev/quarto-actions/setup@v2
         with:
-          version: pre-release
+          version: release
           tinytex: false
-          
+
+      # R est indispensable : les chapitres 05 et 06 contiennent des chunks {r} exécutés
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          cache-version: 1
+          packages: |
+            any::knitr
+            any::rmarkdown
+            any::httr2
+            any::jsonlite
+
       - name: Render Quarto Project
         shell: bash
-        run: quarto render index.qmd --output-dir _site
+        run: quarto render   # sortie dans _site (cf. _quarto.yml)
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # Le PDF est généré AVANT l'envoi sur Pages pour être publié avec le site.
+      # En cas d'échec, le site HTML est tout de même déployé.
+      - name: Convert Reveal.js to PDF
+        continue-on-error: true
+        shell: bash
+        run: npx -y decktape reveal --chrome-arg=--no-sandbox --size "1920x1080" _site/index.html _site/Diaporama_modules_API.pdf
 
       - uses: actions/configure-pages@v5
 
@@ -43,25 +71,3 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-        with:
-          branch: gh-pages  # Spécifie la branche où déployer
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-
-      - name: Convert Reveal.js to PDF
-        shell: bash
-        run: npx -y decktape reveal --chrome-arg=--no-sandbox --size "1920x1080" _site/index.html _site/Diaporama_modules_API.pdf
-
-      - name: Move pdf
-        shell: bash
-        run: mv _site/Diaporama_modules_API.pdf diaporama_pdf/Diaporama_modules_API.pdf
-  
-      - name: Commit and push PDF
-        shell: bash
-        run: |
-          git config --global user.name 'github-actions[bot]'
-          git config --global user.email 'github-actions[bot]@users.noreply.github.com'
-          git add diaporama_pdf/Diaporama_modules_API.pdf
-          git commit -m "MAJ de la version pdf"
-          git push origin main

@@ -34,7 +34,14 @@ Par analogie, on peut comparer une API à un distributeur (Hypermarchés ...)
 
  Une API est un canal de distribution permettant de diffuser (et éventuellement vendre) les données (produits bruts ou transformés) de l’entreprise à des clients finaux via des applications (applications mobiles, site web...)
 
-![Schéma illustrant le fonctionnement d'une API](images/schema-api.png)
+```{mermaid}
+sequenceDiagram
+  participant C as Client (programme R)
+  participant S as Serveur (API)
+  C->>S: Requête HTTP (GET /endpoint?param=valeur)
+  S->>S: Vérifie la demande et interroge la base
+  S-->>C: Réponse HTTP (statut 200 + corps JSON)
+```
 
 ## Vocabulaire essentiel (1/2)
 
@@ -60,23 +67,22 @@ Par analogie, on peut comparer une API à un distributeur (Hypermarchés ...)
 
 Une API peut être :
 
--   publique (avec ou sans authentification)  
-    Ils s'agit d'APIs produites par des tiers et consommées à l'extérieur par le MAASA.  
-    Exemples : data.gouv.fr, Insee, Agence Bio...
+-   **publique et ouverte** : accessible sans authentification, produite
+    par un tiers et consommée à l'extérieur par le MASA.\
+    Exemples : data.gouv.fr, API Géo, Géorisques ;
 
--   publique mais nécessitant une clé ou un compte ;
+-   **publique mais nécessitant une clé ou un compte** : l'accès est
+    ouvert mais identifié.\
+    Exemples : Insee (Sirene), Agence BIO ;
 
--   privée, réservée à une organisation ou à un réseau ;  
-    Il s'agit ici d'API produites par le MAASA ou apprtenant à un produit utilisé par le MAASA. Elle sont consommées uniquement par le MAASA.
+-   **privée ou interne** : réservée à une organisation ou à un réseau,
+    ou utilisée entre applications d'un même système d'information.\
+    Elle peut être produite par le MASA ou par un fournisseur d'un
+    produit utilisé par le MASA.
 
--   interne, utilisée entre applications d'un même système
-    d'information. Ces APIs sont produites par le ministère.   
-    Elles peuvent être consommées par le MAASA, par des partenaires ou le public.
+## Exemple de l'API Géorisques – Identifier les composants (1/3)
 
-
-## Exemple de l'API IFT – Identifier les composants (1/2)
-
-À partir de la documentation de [l'API sur l'Indicateur de Fréquences de Traitements phytopharmaceutiques](https://www.georisques.gouv.fr/doc-api?urls.primaryName=Api%20de%20G%C3%A9orisques%20V1#/CATNAT/rechercheCatNat), repérez :
+À partir de la documentation de [l'API Géorisques](https://www.georisques.gouv.fr/doc-api?urls.primaryName=Api%20de%20G%C3%A9orisques%20V1#/CATNAT/rechercheCatNat), repérez :
 
 1. Nom du service
 
@@ -96,9 +102,9 @@ Une API peut être :
 `GET /installations_classees` *(permet de rechercher les installations classées par localisation géographique, département, commune ou régime : enregistrement, autorisation, déclaration)*.
 :::
 
-## Exemple de l'API IFT – Identifier les composants (2/2)
+## Exemple de l'API Géorisques – Identifier les composants (2/3)
 
-## 4. Paramètres acceptés
+4. Paramètres acceptés
 
 ::: {.callout-note collapse="true" title="Afficher la réponse — 4. Paramètres acceptés"}
 Paramètres acceptés en *query string* :
@@ -108,13 +114,15 @@ Paramètres acceptés en *query string* :
 * `page` et `page_size` : pagination des résultats.
 :::
 
-## 5. Format de réponse
+## Exemple de l'API Géorisques – Identifier les composants (3/3)
+
+5. Format de réponse
 
 ::: {.callout-note collapse="true" title="Afficher la réponse — 5. Format de réponse"}
 **JSON** (`application/json`), retournant `data` avec la liste des installations, leurs rubriques ICPE, coordonnées et régimes, ainsi que les liens de pagination.
 :::
 
-## 6. Conditions d'accès et de réutilisation
+6. Conditions d'accès et de réutilisation
 
 ::: {.callout-note collapse="true" title="Afficher la réponse — 6. Conditions d'accès et de réutilisation"}
 * **Accès :** Totalement ouvert en consultation (`GET`), gratuit, sans clé API ni authentification préalable.

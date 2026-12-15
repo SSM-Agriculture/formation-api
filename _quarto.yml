@@ -1,5 +1,9 @@
 project:
   title: "Formation-R-perfectionnement : Module Interagir avec les API avec R"
+  type: default
+  output-dir: _site
+  render:
+    - index.qmd   # les autres .qmd sont inclus via {{< include >}}, pas rendus seuls
     
 format:
   masa-default-revealjs: default

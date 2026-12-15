@@ -67,7 +67,7 @@ Les exemples s'appuient sur les packages suivants :
 #| eval: false
 packages <- c(
   "httr2", "jsonlite", "dplyr", "purrr", "tibble",
-  "plumber", "testthat"
+  "plumber2", "testthat"
 )
 
 # Installer uniquement les packages absents
@@ -149,11 +149,11 @@ dans un traitement de production.
 
 ## Chapitre 03 : Créer une API avec R
 
--   Créer une API avec plumber
+-   Créer une API avec plumber2
 
--   Tester et documenter une API plumber
+-   Tester et documenter une API plumber2
 
--   Sécurité et déploiement
+-   Bonnes pratiques de déploiement
 
 {{< include 12-creer-api-plumber.qmd >}}
 
@@ -166,6 +166,8 @@ dans un traitement de production.
 -   Travaux pratiques – Synthèse
 
 {{< include 14-bonnes-pratiques.qmd >}}
+
+{{< include 15-travaux-pratiques.qmd >}}
 
 ## Chapitre 05 : Annexes : liens utiles
 

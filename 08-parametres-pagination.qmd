@@ -17,7 +17,7 @@ library(purrr)
 library(tibble)
 
 chercher_adresses <- function(q, limit = 10) {
-  reponse <- request("https://api-adresse.data.gouv.fr/search/") |>
+  reponse <- request("https://data.geopf.fr/geocodage/search/") |>
     req_url_query(
       q = q,
       limit = limit
@@ -99,22 +99,12 @@ library(httr2)
 library(purrr)
 library(tibble)
 
-recuperer_page_datasets <- function(url = "https://www.data.gouv.fr/api/1/datasets/",
-                                    page = 1,
-                                    page_size = 20) {
-  req <- request(url)
-
-  # On n'ajoute les paramètres query que lors du premier appel ;
-  # next_page contient déjà ses propres paramètres.
-  if (is.null(url) || identical(url, "[https://www.data.gouv.fr/api/1/datasets/](https://www.data.gouv.fr/api/1/datasets/)")) {
-    req <- req |>
-      req_url_query(
-        page = page,
-        page_size = page_size
-      )
-  }
-
-  req |>
+recuperer_page_datasets <- function(page = 1, page_size = 20) {
+  request("https://www.data.gouv.fr/api/1/datasets/") |>
+    req_url_query(
+      page = page,
+      page_size = page_size
+    ) |>
     req_perform() |>
     resp_body_json()
 }
@@ -125,14 +115,8 @@ recuperer_page_datasets <- function(url = "https://www.data.gouv.fr/api/1/datase
 page_1 <- recuperer_page_datasets(page = 1, page_size = 10)
 page_1$next_page
 
-# 2. Récupérer les pages 1 à 3 en passant directement l'URL
-urls <- c(
-  "https://www.data.gouv.fr/api/1/datasets/?page=1&page_size=10",
-  "https://www.data.gouv.fr/api/1/datasets/?page=2&page_size=10",
-  "https://www.data.gouv.fr/api/1/datasets/?page=3&page_size=10"
-)
-
-pages <- map(urls, recuperer_page_datasets)
+# 2. Récupérer les pages 1 à 3
+pages <- map(1:3, \(p) recuperer_page_datasets(page = p, page_size = 10))
 ```
 
 ```{.r}
@@ -156,9 +140,9 @@ donnees_api <- elements |>
 ```
 
 ```{.r}
-donnees_api[1:5,]
+head(donnees_api, 5)
 
-# A tibble: 6 × 3
+# A tibble: 5 × 3
   id                       title                                                                                                 views
   <chr>                    <chr>                                                                                                 <int>
 1 6b1fa7e8c15317854f44643b Données essentielles des marchés publics - Région Auvergne Rhône-Alpes                                    0
@@ -166,7 +150,6 @@ donnees_api[1:5,]
 3 6b1f98eafe82762f2073e74a Données essentielles des marchés publics - Région Auvergne Rhône-Alpes                                    0
 4 6b1f7b66cfe1c888066bf9a9 Arbres, les emprises  (LIDAR HD 2024)                                                                     0
 5 6b1f71d9f73806b14636a38a Réseau interdépartemental de circulation des transports exceptionnels dans le département de la Meuse     0
-6 6b1ecc48b6b59bfc34e42f12 Délibérations du Conseil municipal du 7 décembre 2026                                                     0
 ```
 
 ## Pagination : points de vigilance
@@ -306,7 +289,71 @@ repeat {
 ::: {.callout-note collapse="true" title="Afficher la réponse — 5. Assemblage des pages"}
 
 ```{.r}
+library(dplyr)
+
 catnat_complet <- bind_rows(pages, .id = "page_source")
 glimpse(catnat_complet)
 ```
+:::
+
+## Pagination automatique avec httr2
+
+Depuis `{httr2}` 1.0, `req_perform_iterative()` gère la boucle de
+pagination : on indique seulement comment construire la requête suivante.
+
+```{.r}
+library(httr2)
+library(purrr)
+
+# data.gouv.fr fournit l'URL de la page suivante dans `next_page`
+prochaine_requete <- function(resp, req) {
+  url_suivante <- resp_body_json(resp)$next_page
+  if (is.null(url_suivante)) return(NULL)   # NULL = fin de la pagination
+  request(url_suivante)
+}
+
+reponses <- request("https://www.data.gouv.fr/api/1/datasets/") |>
+  req_url_query(page_size = 20) |>
+  req_perform_iterative(prochaine_requete, max_reqs = 3)
+
+length(reponses)
+```
+
+Pour les mécanismes standards, `iterate_with_offset()`,
+`iterate_with_cursor()` et `iterate_with_link_url()` évitent d'écrire
+`prochaine_requete()` soi-même.
+
+## Exercice – Pagination automatique
+
+À partir de l'exemple précédent :
+
+1.  extraire le `title` de tous les jeux de données des 3 pages
+    récupérées dans un seul vecteur ;
+
+2.  ajouter `req_throttle()` pour limiter à 5 requêtes par seconde ;
+
+3.  que se passe-t-il si l'on retire `max_reqs` ? Pourquoi est-ce
+    dangereux avec une API très volumineuse ?
+
+## Exercice – Pagination automatique (corrigé)
+
+::: {.callout-note collapse="true" title="Afficher la réponse"}
+```{.r}
+titres <- reponses |>
+  resps_successes() |>
+  map(\(r) resp_body_json(r)$data) |>
+  list_flatten() |>
+  map_chr("title")
+
+reponses <- request("https://www.data.gouv.fr/api/1/datasets/") |>
+  req_url_query(page_size = 20) |>
+  req_throttle(rate = 5 / 1) |>
+  req_perform_iterative(prochaine_requete, max_reqs = 3)
+```
+
+Sans `max_reqs` (20 par défaut), la boucle poursuit jusqu'à ce que
+`prochaine_requete()` renvoie `NULL`. Sur un catalogue de plusieurs
+dizaines de milliers de jeux de données, cela représente un très grand
+nombre d'appels : toujours tester avec un `max_reqs` faible, puis
+l'augmenter volontairement.
 :::

@@ -37,7 +37,7 @@ Pour convertir le texte JSON en un objet R, on peut utiliser la fonction `fromJS
 #| error: true
 library(jsonlite)
 
-donnees <- fromJSON(texte_json)
+donnees <- fromJSON(reponse)
 
 donnees
 ```
@@ -117,7 +117,7 @@ L'API accepte un paramètre `name[]` répété pour chaque prénom. La réponse 
 
 ```{r}
 #| error: true
-url <- "https://api.agify.io/?name[]=jean&name[]=damien&name[]=hervé"
+url <- URLencode("https://api.agify.io/?name[]=jean&name[]=damien&name[]=hervé")
 
 donnees <- fromJSON(readLines(url, warn = FALSE))
 
