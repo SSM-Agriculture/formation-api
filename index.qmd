@@ -133,6 +133,8 @@ dans un traitement de production.
 
 -   Authentification et gestion des secrets
 
+-   Exemple d'API à clé : l'API Métadonnées de l'Insee
+
 {{< include 05-premiere-requete.qmd >}}
 
 {{< include 06-httr2.qmd >}}
@@ -146,6 +148,8 @@ dans un traitement de production.
 {{< include 10-fiabiliser-les-appels.qmd >}}
 
 {{< include 11-authentification-secrets.qmd >}}
+
+{{< include 11b-api-insee-metadonnees.qmd >}}
 
 ## Chapitre 03 : Créer une API avec R
 

@@ -16,7 +16,8 @@ Support de présentation pour la formation dispensée au [SSM Agriculture](https
 - R récent ;
 - Quarto ;
 - les packages R `{httr2}`, `{jsonlite}`, `{dplyr}`, `{purrr}`, `{tibble}`, `{plumber2}` et `{testthat}` ;
-- une connexion Internet pour les exemples faisant appel à des API externes.
+- une connexion Internet pour les exemples faisant appel à des API externes ;
+- pour le chapitre sur l'API Métadonnées de l'Insee : un compte sur [portail-api.insee.fr](https://portail-api.insee.fr/) et une clé d'API, à stocker dans la variable d'environnement `INSEE_API_KEY` (jamais dans le code).
 
 ## Exercices et corrections
 

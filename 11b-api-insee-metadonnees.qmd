@@ -1,0 +1,214 @@
+---
+editor: 
+  markdown: 
+    wrap: 72
+---
+
+# Exemple d'API à clé : l'API Métadonnées de l'Insee {.backgroundTitre}
+
+## L'API Métadonnées de l'Insee
+
+L'Insee diffuse ses API sur le [portail des API de l'Insee](https://portail-api.insee.fr/).
+L'[API Métadonnées](https://portail-api.insee.fr/catalog/api/5029cf12-e930-4d24-a9cf-12e9307d241d)
+(spécification OpenAPI 3.1) est organisée en cinq familles de ressources :
+
+| Famille       | Contenu                                                    |
+|---------------|------------------------------------------------------------|
+| Définitions   | Définitions des concepts                                   |
+| Nomenclatures | Postes de nomenclature : `/codes/{nomenclature}/{niveau}/{code}` |
+| Géographie    | COG et zonages d'études : `/geo/...`                       |
+| Opérations    | Opérations statistiques                                    |
+| Structures    | Structures des jeux de données, variables                  |
+
+Dans cette formation, nous utilisons la famille **Géographie** : communes,
+départements, régions, intercommunalités, zones d'emploi, etc., avec leur
+**historique** (fusions, créations, changements de nom).
+
+## L'API Géographie : les endpoints
+
+Pour chaque type de territoire (`commune`, `departement`, `region`,
+`canton`, `arrondissement`, `intercommunalite`...), on retrouve le même
+schéma :
+
+| Endpoint                          | Rôle                                           |
+|-----------------------------------|------------------------------------------------|
+| `GET /geo/communes`               | Toutes les communes actives à une date         |
+| `GET /geo/commune/{code}`         | Une commune identifiée par son code            |
+| `GET /geo/commune/{code}/precedents` | Territoires qui précèdent (avant fusion...) |
+| `GET /geo/commune/{code}/suivants`   | Territoires qui succèdent                   |
+| `GET /geo/commune/{code}/projetes`   | Projection à la date passée en paramètre    |
+| `GET /geo/commune/{code}/descendants`| Territoires inclus dans la commune          |
+| `GET /geo/commune/{code}/ascendants` | Territoires qui contiennent la commune      |
+
+Le paramètre `date` (format `AAAA-MM-JJ`) filtre les territoires actifs à
+une date donnée ; par défaut, c'est la date courante. La valeur `*`
+renvoie tout l'historique.
+
+Codes de réponse documentés : 200, 400 (syntaxe incorrecte), 404
+(ressource non trouvée), 406 (en-tête `Accept` non accepté), 500.
+
+## Obtenir une clé d'API
+
+1.  se connecter sur <https://portail-api.insee.fr/> et créer un compte
+    (bouton « Se connecter », puis enregistrement) ;
+
+2.  dans le catalogue, ouvrir l'API Métadonnées et **souscrire** à
+    l'API depuis une application ;
+
+3.  récupérer la clé d'API générée ;
+
+4.  la transmettre dans l'en-tête de chaque requête. Pour l'API Sirene,
+    il s'agit de `X-INSEE-Api-Key-Integration` ; confirmez le nom de
+    l'en-tête et l'URL du serveur sur la page de souscription de
+    l'API Métadonnées (liste « Servers » de la documentation).
+
+La clé est personnelle : elle se traite comme un mot de passe (voir le
+chapitre précédent).
+
+## Stocker la clé
+
+Dans le `.Renviron` du projet (non versionné) :
+
+```{.r}
+INSEE_API_KEY=ma-cle-api
+```
+
+```{.r}
+cle <- Sys.getenv("INSEE_API_KEY")
+stopifnot("Variable INSEE_API_KEY non renseignée" = nzchar(cle))
+```
+
+## Une fonction d'appel réutilisable
+
+```{.r}
+library(httr2)
+
+# À adapter avec l'URL de la liste « Servers » du portail
+url_base <- "https://api.insee.fr/metadonnees/V2"
+
+appeler_insee_metadonnees <- function(chemin, ...) {
+  request(url_base) |>
+    req_url_path_append(chemin) |>
+    req_url_query(...) |>
+    req_headers(
+      "X-INSEE-Api-Key-Integration" = Sys.getenv("INSEE_API_KEY"),
+      Accept = "application/json",
+      .redact = "X-INSEE-Api-Key-Integration"   # masque la clé dans les traces
+    ) |>
+    req_timeout(20) |>
+    req_retry(max_tries = 3) |>
+    req_perform()
+}
+```
+
+-   `Accept: application/json` : une valeur non acceptée provoque une
+    erreur 406 ;
+
+-   `.redact` évite que la clé apparaisse dans `req_dry_run()` ou dans
+    les messages d'erreur.
+
+## Interroger le COG
+
+```{.r}
+library(dplyr)
+
+# Une commune par son code
+commune <- appeler_insee_metadonnees("geo/commune/21231") |>
+  resp_body_json()
+
+commune$intitule
+
+# Les territoires inclus dans un département, filtrés sur les communes
+communes_21 <- appeler_insee_metadonnees("geo/departement/21/descendants") |>
+  resp_body_json(simplifyVector = TRUE) |>
+  as_tibble() |>
+  filter(type == "Commune")
+
+communes_21 |>
+  select(code, intitule, dateCreation)
+```
+
+Chaque territoire est décrit par les champs `code`, `uri`, `type`,
+`dateCreation`, `intituleSansArticle`, `typeArticle` et `intitule`.
+
+## Exercice – Suivre l'historique des communes
+
+1.  récupérer le libellé de la commune de code `21231` ;
+
+2.  récupérer la liste de **toutes les communes actives** aujourd'hui
+    (`/geo/communes`) puis à la date du `2010-01-01` (paramètre `date`) :
+    combien de communes ont disparu entre les deux dates ?
+
+3.  identifier les codes présents en 2010 mais plus aujourd'hui, et
+    interroger `/suivants` pour l'un d'eux afin de savoir à quelle
+    commune il a été rattaché ;
+
+4.  ajouter une gestion d'erreur : comment intercepter proprement un
+    code inexistant (404) ?
+
+## Exercice – Historique (corrigé) (1/3)
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 1 et 2. Libellé et comparaison de deux dates"}
+```{.r}
+actuel <- appeler_insee_metadonnees("geo/commune/21231") |>
+  resp_body_json()
+actuel$intitule
+
+lire_communes <- function(...) {
+  appeler_insee_metadonnees("geo/communes", ...) |>
+    resp_body_json(simplifyVector = TRUE) |>
+    as_tibble()
+}
+
+communes_aujourdhui <- lire_communes()
+communes_2010 <- lire_communes(date = "2010-01-01")
+
+nrow(communes_2010) - nrow(communes_aujourdhui)
+```
+
+Le paramètre `date` permet de se placer à une date de référence :
+indispensable pour rapprocher des fichiers produits à des millésimes
+différents. Le nombre de communes a diminué à cause des fusions.
+:::
+
+## Exercice – Historique (corrigé) (2/3)
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 3. Communes disparues et territoires suivants"}
+```{.r}
+disparues <- anti_join(communes_2010, communes_aujourdhui, by = "code")
+disparues
+
+code_disparu <- disparues$code[[1]]
+
+appeler_insee_metadonnees(
+  paste0("geo/commune/", code_disparu, "/suivants"),
+  date = "2010-01-01"
+) |>
+  resp_body_json(simplifyVector = TRUE)
+```
+
+Si l'API refuse le paramètre `date` sur cet endpoint, consultez la liste
+de ses paramètres dans la documentation Swagger.
+:::
+
+## Exercice – Historique (corrigé) (3/3)
+
+::: {.callout-note collapse="true" title="Afficher la réponse — 4. Gestion d'erreur"}
+```{.r}
+lire_commune <- function(code) {
+  tryCatch(
+    appeler_insee_metadonnees(paste0("geo/commune/", code)) |>
+      resp_body_json(),
+    httr2_http_404 = \(cnd) NULL   # code inexistant à la date courante
+  )
+}
+
+is.null(lire_commune("00000"))   # TRUE
+```
+
+Un `404` indique une ressource inexistante, un `406` un en-tête `Accept`
+non accepté, un `429` un dépassement de quota (pris en charge par le
+`req_retry()` de la fonction d'appel). Un problème de clé ou de
+souscription est signalé par le portail (statut 401 ou 403) : il n'est
+pas décrit dans la spécification de l'API.
+:::

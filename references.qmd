@@ -68,6 +68,14 @@ editor:
 
 <https://geo.api.gouv.fr/>
 
+-   Portail des API de l'Insee (Sirene, Melodi, Métadonnées…) :
+
+<https://portail-api.insee.fr/>
+
+-   API Métadonnées de l'Insee :
+
+<https://portail-api.insee.fr/catalog/api/5029cf12-e930-4d24-a9cf-12e9307d241d>
+
 -   Agence BIO – API Professionnels du BIO :
 
 <https://www.data.gouv.fr/dataservices/api-professionnels-bio>
