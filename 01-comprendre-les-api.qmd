@@ -99,7 +99,7 @@ Une API peut être :
 3. Un endpoint
 
 ::: {.callout-note collapse="true" title="Afficher la réponse — 3. Un endpoint"}
-`GET /installations_classees` *(permet de rechercher les installations classées par localisation géographique, département, commune ou régime : enregistrement, autorisation, déclaration)*.
+`GET /installations_classees` *(permet de rechercher les installations classées par localisation géographique, département, commune ou régime : enregistrement, autorisation, déclaration)*. 
 :::
 
 ## Exemple de l'API Géorisques – Identifier les composants (2/3)
