@@ -151,38 +151,4 @@ dans un traitement de production.
 
 {{< include 11b-api-insee-metadonnees.qmd >}}
 
-## Chapitre 03 : Créer une API avec R
-
--   Créer une API avec plumber2
-
--   Tester et documenter une API plumber2
-
--   Bonnes pratiques de déploiement
-
-{{< include 12-creer-api-plumber.qmd >}}
-
-{{< include 13-tester-documenter-api.qmd >}}
-
-## Chapitre 04 : Bonnes pratiques et synthèse
-
--   Bonnes pratiques et reproductibilité
-
--   Travaux pratiques – Synthèse
-
-{{< include 14-bonnes-pratiques.qmd >}}
-
-{{< include 15-travaux-pratiques.qmd >}}
-
-## Chapitre 05 : Annexes : liens utiles
-
--   Documentation R
-
--   API et standards
-
--   API publiques
-
--   Exemple de package métier
-
--   Pour aller plus loin
-
 {{< include references.qmd >}}
